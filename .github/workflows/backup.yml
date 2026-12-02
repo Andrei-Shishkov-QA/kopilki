@@ -17,8 +17,8 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Скачать журнал
@@ -35,7 +35,7 @@ jobs:
           7z a -t7z -mhe=on -p"$BACKUP_PASSWORD" "${f%.json}.7z" "$f" > /dev/null
           rm -f "$f"
           ls -la *.7z
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: kopilki-${{ github.run_number }}
           path: kopilki-*.7z
