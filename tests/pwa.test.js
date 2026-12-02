@@ -3,6 +3,7 @@ import assert from 'assert';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import * as K from '../src/engine/index.js';
+import { fromFirestore } from '../tools/firestore-json.mjs';
 
 const results = [];
 let failed = 0;
@@ -86,6 +87,14 @@ test('Монеты из настроек', () => {
   assert.deepStrictEqual(K.coinList({ coinList: [1, '10', 5, 5, -2, 'x'] }), [10, 5, 1]);
   assert.deepStrictEqual(K.coinList({}), [500, 200, 100, 50, 20, 10]);
   assert.strictEqual(K.coinsText(0), '—');
+});
+
+test('Ночная копия: документ Firestore → запись журнала', () => {
+  const doc = { name: 'projects/kopilki/databases/(default)/documents/ev/abc123', fields: {
+    type: { stringValue: 'chip' }, seq: { integerValue: '178000000000001' }, n: { doubleValue: 1.5 }, ok: { booleanValue: true },
+    x: { nullValue: null }, patch: { mapValue: { fields: { family: { mapValue: { fields: { people: { arrayValue: { values: [{ mapValue: { fields: { id: { stringValue: 'papa' } } } }] } } } } } } } },
+    empty: { arrayValue: {} } } };
+  assert.deepStrictEqual(fromFirestore(doc), { type: 'chip', seq: 178000000000001, n: 1.5, ok: true, x: null, patch: { family: { people: [{ id: 'papa' }] } }, empty: [], id: 'abc123' });
 });
 
 console.log('\n' + results.join('\n'));

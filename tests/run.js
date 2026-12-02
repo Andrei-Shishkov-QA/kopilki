@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
 const MAX = 300;
-const roots = ['src', 'css', 'tests'];
+const roots = ['src', 'css', 'tests', 'tools'];
 const long = [];
 function walk(dir) {
   for (const name of readdirSync(dir)) {

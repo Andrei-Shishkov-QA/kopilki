@@ -1,0 +1,50 @@
+# Ночная копия базы: каждую ночь в 03:17 по Еревану журнал скачивается семейным аккаунтом,
+# упаковывается в архив 7z с паролем (BACKUP_PASSWORD) и хранится в GitHub 90 дней («Actions → Ночная копия»).
+# Репозиторий публичный, поэтому копия ТОЛЬКО зашифрованная. Секреты: KOPILKI_EMAIL, KOPILKI_PASSWORD, BACKUP_PASSWORD.
+# Открыть копию: скачать архив → открыть 7-Zip (Windows) / Keka или The Unarchiver (Mac) → ввести BACKUP_PASSWORD.
+name: Ночная копия
+on:
+  schedule:
+    - cron: '17 23 * * *'   # 23:17 UTC = 03:17 Ереван
+  workflow_dispatch:
+  push:
+    branches: [beta]
+    paths: ['.github/workflows/backup.yml', 'tools/backup.mjs', 'tools/firestore-json.mjs']
+permissions:
+  contents: read
+  actions: write   # только чтобы продлевать расписание (см. последний шаг)
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Скачать журнал
+        env:
+          KOPILKI_EMAIL: ${{ secrets.KOPILKI_EMAIL }}
+          KOPILKI_PASSWORD: ${{ secrets.KOPILKI_PASSWORD }}
+        run: node tools/backup.mjs > "kopilki-$(date -u +%Y-%m-%d).json"
+      - name: Зашифровать
+        env:
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          test -n "$BACKUP_PASSWORD" || { echo 'Нет секрета BACKUP_PASSWORD'; exit 2; }
+          f=$(ls kopilki-*.json)
+          7z a -t7z -mhe=on -p"$BACKUP_PASSWORD" "${f%.json}.7z" "$f" > /dev/null
+          rm -f "$f"
+          ls -la *.7z
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kopilki-${{ github.run_number }}
+          path: kopilki-*.7z
+          retention-days: 90
+          if-no-files-found: error
+      # GitHub выключает расписание в публичном репозитории после 60 дней без активности.
+      # «Включить» уже включённую задачу — продлевает срок. Так ночная копия не остановится сама.
+      - name: Продлить расписание
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/backup.yml/enable" || echo 'не продлено — не страшно, попробуем завтра'
