@@ -38,4 +38,8 @@ const arch = await list('arch').catch(e => { console.error('архив не пр
 if (!events.length) { console.error('Журнал пуст — что-то не так, копию не сохраняю'); process.exit(3); }
 
 process.stdout.write(JSON.stringify({ app: 'kidbank', format: 1, version: 'nightly', exportedAt: new Date().toISOString(), by: 'backup', events, arch }, null, 1));
-console.error('Копия: записей ' + events.length + ', архив ' + arch.length);
+const types = {};
+for (const e of events) types[e.type] = (types[e.type] || 0) + 1;
+const at = events.map(e => e.at).filter(Boolean).sort();
+// в лог — только счётчики и даты (журнал GitHub виден всем: никаких сумм, имён и текстов)
+console.error('Копия: записей ' + events.length + ', архив ' + arch.length + '; по типам: ' + JSON.stringify(types) + '; с ' + (at[0] || '—').slice(0, 10) + ' по ' + (at[at.length - 1] || '—').slice(0, 10));
