@@ -86,7 +86,7 @@ export function applyEvent(state, e) {
       break;
     }
     case 'chip':
-      if (e.evening && e.habitId) state.dayManual[e.habitId + '|' + (e.day || dayKey(e.at))] = e.n != null ? e.n : 0;  // ручной итог дня
+      if (e.evening && e.habitId) { state.dayManual[e.habitId + '|' + (e.day || dayKey(e.at))] = e.n != null ? e.n : 0; state.week.evenings.push(e); }  // ручной итог дня
       else state.week.chips.push(e);
       break;
     case 'miss': {

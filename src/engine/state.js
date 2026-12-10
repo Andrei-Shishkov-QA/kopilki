@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG, bonusPct, clone } from './config.js';
 // ---------------------------------------------------------------- состояние
 
 export function emptyWeek() {
-  return { chips: [], misses: [], incomes: [], spends: [], advances: [], withdrawRequests: [], notes: [], startedAt: null };
+  return { chips: [], misses: [], evenings: [], incomes: [], spends: [], advances: [], withdrawRequests: [], notes: [], startedAt: null };
 }
 
 export function initialState(config) {
