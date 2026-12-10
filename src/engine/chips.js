@@ -86,14 +86,14 @@ export function checkChip(state, chip) {
       if (h.status !== 'active') warn.push('Привычка «' + h.name + '» сейчас не активна.');
       const today = dayKey(chip.at);
       const used = state.week.chips.filter(c => !c.bonus && c.habitId === chip.habitId && dayKey(c.at) === today).reduce((x, c) => x + (c.n != null ? c.n : 1), 0);
-      if (h.dailyMax && used + n > h.dailyMax) warn.push('За «' + h.name + '» сегодня уже ' + used + ' из ' + h.dailyMax + '.');
+      if (h.dailyMax && used + n > h.dailyMax) warn.push('За «' + h.name + '» ' + (chip.backdated ? 'в этот день' : 'сегодня') + ' уже ' + used + ' из ' + h.dailyMax + '.');
       if (h.weeklyMax) {
         const wk = state.week.chips.filter(c => !c.bonus && c.habitId === chip.habitId).reduce((x, c) => x + (c.n != null ? c.n : 1), 0);
         if (wk + n > h.weeklyMax) warn.push('За «' + h.name + '» на этой неделе уже ' + wk + ' из ' + h.weeklyMax + ' фишек.');
       }
       // защита от двойного нажатия: та же привычка меньше 2 минут назад
-      const last = state.week.chips.filter(c => c.habitId === chip.habitId).slice(-1)[0];
-      if (last && Math.abs(new Date(chip.at) - new Date(last.at)) < 2 * 60 * 1000) warn.push('Фишка за «' + h.name + '» уже была отмечена только что. Не двойное ли нажатие?');
+      const near = state.week.chips.some(c => c.habitId === chip.habitId && Math.abs(new Date(chip.at) - new Date(c.at)) < 2 * 60 * 1000);
+      if (near) warn.push('Фишка за «' + h.name + '» уже была отмечена только что. Не двойное ли нажатие?');
     }
   }
   return warn;

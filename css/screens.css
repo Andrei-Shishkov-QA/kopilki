@@ -150,3 +150,17 @@ details.item .rich { grid-column: 1 / -1; margin-top: 8px; }
 .bline.over .kv b, .bline.over > p.small:not(.muted) { color: var(--bad); }
 .bline.over .meter > div { background: var(--bad); }
 .bline.under > p.small:not(.muted) { color: var(--ok); }
+
+/* Окно фишек: дни недели (этап «Задним числом») */
+.sheet { --past-day: #e6b400; }   /* прошлый день — жёлтый во всех темах */
+.daystrip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dayb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 0 4px; min-height: 58px; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-align: center; }
+.dayb b { font-size: 13px; font-weight: 600; }
+.dayb .num { font-size: 15px; font-family: var(--display); }
+.dayb i { font-style: normal; font-size: 9.5px; line-height: 1.2; min-height: 11px; color: var(--accent); }
+.dayb.today { background: var(--tint); }
+.dayb.today b, .dayb.today .num { color: var(--accent); }
+.dayb.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.dayb.sel.past { border-color: var(--past-day); box-shadow: inset 0 0 0 1.5px var(--past-day); }
+.dayb:disabled { opacity: 0.38; background: transparent; }
+.backbanner { background: color-mix(in srgb, var(--past-day) 26%, var(--surface)); border: 1.5px solid var(--past-day); border-radius: 12px; padding: 9px 12px; text-align: center; font-weight: 600; }

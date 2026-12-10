@@ -4,6 +4,7 @@ export { DEFAULT_CONFIG, JAR_NAMES, FUTURE_GOAL, weekProportion, splitAmount, co
 export { effectiveEvents } from './journal.js';
 export { quotePurchase, bankTotal, bankAvailable, jarTotal, snapshot } from './state.js';
 export { weekChipSummary, checkChip, eveningChips, missesOn, dayHabitResults } from './chips.js';
+export { DAY_NAMES, DAY_ACC, weekdayNo, weekDays, backdateAt, weekDayStates, lateBackdated } from './backdate.js';
 export { applyEvent } from './events.js';
 export { replay, conservation } from './replay.js';
 export { canBuyNow, patienceForecast, weeksToSave, expectedCash, habitProgress } from './forecast.js';

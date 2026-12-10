@@ -107,7 +107,7 @@ export function createStore() {
 
   /** Добавить запись. Возвращает записанное событие. */
   function add(type, data, by) {
-    const fx = data && data.at ? null : clockFix();   // время поправлено по серверу — отметить (новое поле, старые версии его не замечают)
+    const fx = data && data.at && !data.backdated ? null : clockFix();   // у записи задним числом поправка относится к recordedAt   // время поправлено по серверу — отметить (новое поле, старые версии его не замечают)
     const e = clean({ ...data, id: newId(), seq: nextSeq(), type, at: (data && data.at) || localIso(), by: by || '', device: deviceId(), ...(fx ? { clockFix: fx } : {}) });
     if (demo) { demo.events.push({ ...e, demo: true }); demoSet(demo); emit(); return e; }
     if (mode !== 'cloud') throw new Error('Сначала войдите в аккаунт.');

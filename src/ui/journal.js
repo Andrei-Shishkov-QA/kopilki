@@ -41,7 +41,7 @@ export function logView() {
           isVoid
             ? h('button', { type: 'button', class: 'ghost small', onclick: () => reasonSheet('Вернуть запись?', 'Запись снова будет учитываться.', 'Вернуть', reason => add('void', { target: voidId, reason })) }, 'Вернуть')
             : h('button', { type: 'button', class: 'ghost small', onclick: () => reasonSheet('Отменить запись?', (TYPE[e.type] || e.type) + (describe(e) ? ': ' + describe(e) : ''), 'Отменить запись', reason => add('void', { target: e.id, reason })) }, 'Отменить'),
-          h('div', { class: 'meta' }, who(e.by), ' · ', when(e.at), isVoid && v ? ' · отменена: ' + who(v.by) + (v.reason ? ', «' + v.reason + '»' : '') : ''));
+          h('div', { class: 'meta' }, who(e.by), ' · ', when(e.at), e.backdated && e.recordedAt ? ' · записано задним числом: ' + when(e.recordedAt) : '', isVoid && v ? ' · отменена: ' + who(v.by) + (v.reason ? ', «' + v.reason + '»' : '') : ''));
       })) : h('p', { class: 'muted' }, 'Ничего не найдено.'),
       all.length > list.length ? h('button', { type: 'button', class: 'ghost', onclick: () => { logF.limit += 50; render(); } }, 'Ещё ' + Math.min(50, all.length - list.length)) : null));
 }

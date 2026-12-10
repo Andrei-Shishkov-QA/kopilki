@@ -2,6 +2,7 @@
 import { DEFAULT_CONFIG, JARS } from './config.js';
 import { applyEvent } from './events.js';
 import { effectiveEvents } from './journal.js';
+import { lateBackdated } from './backdate.js';
 import { bankTotal, initialState, jarTotal, resetBatchSeq } from './state.js';
 
 /** Главная функция: журнал событий → состояние. */
@@ -13,7 +14,9 @@ export function replay(events, config) {
   const totals = () => ({ bank: bankTotal(state), goals: jarTotal(state.goals), others: jarTotal(state.others), wallet: jarTotal(state.wallet) });
   state.jarLog = [];
   let prev = totals();
+  const late = lateBackdated(eff.list);   // задним числом, но в уже закрытую неделю — не учитываем
   for (const e of eff.list) {
+    if (late.has(e.id)) { state.warnings.push('Запись задним числом ' + e.id + ' попала в уже закрытую неделю — не учтена.'); continue; }
     try { applyEvent(state, e); }
     catch (err) { state.warnings.push('Ошибка в записи ' + e.id + ': ' + err.message); }
     const now = totals();
