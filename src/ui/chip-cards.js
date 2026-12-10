@@ -33,13 +33,12 @@ export function taskCard(c, hb) {
   const d = K.dayCard(state, hb, c.sel);
   const ui = c.ui, ask = ui.ask && ui.ask.id === hb.id ? ui.ask : null;
   const setAsk = (what, q) => { ui.ask = { id: hb.id, what, q }; c.draw(); };
-  const row = h('div', { class: 'trow' + (d.kind !== 'day' && d.icons > 6 ? ' many' : '') });
-  if (d.kind === 'day') {
-    // солнышки: погасшие слева бледные, горящие справа; «Промах» гасит одно
-    const out = d.icons - d.lit;
-    row.append(h('span', { class: 'fls', 'aria-label': 'Солнышек ' + d.lit + ' из ' + d.icons }, Array.from({ length: d.icons }, (_, k) => svg('sun', 'sn' + (k < out ? ' dim' : '')))),
+  const row = h('div', { class: 'trow' + (d.kind !== 'fix' && d.icons > 6 ? ' many' : '') });
+  if (d.kind === 'fix') {
+    // огоньки: промах — огонёк бледнеет; погас последний — гаснет жетон, огоньки загораются снова
+    row.append(h('span', { class: 'fls', 'aria-label': 'Огоньков ' + (d.per - d.dimmed) + ' из ' + d.per }, Array.from({ length: d.per }, (_, k) => svg('flame', 'fl' + (k < d.dimmed ? ' dim' : '')))),
       h('span', { style: 'flex:1' }),
-      h('button', { type: 'button', disabled: d.lit ? null : true, onclick: () => setAsk('miss', 'Был промах?') }, 'Промах'));
+      h('button', { type: 'button', disabled: d.out ? true : null, onclick: () => setAsk('miss', 'Был промах?') }, 'Промах'));
   } else {
     for (let k = 0; k < d.icons; k++) {
       row.append(h('button', { type: 'button', class: 'ib', 'aria-label': k < d.done ? 'Выполнено' : 'Не выполнено',
@@ -49,7 +48,7 @@ export function taskCard(c, hb) {
         } }, svg(taskIcon(hb), 'tic' + (k < d.done ? '' : ' off'))));
     }
   }
-  const pot = d.kind === 'day'
+  const pot = d.kind === 'fix'
     ? h('button', { type: 'button', class: 'potb', 'aria-label': 'Итог дня вручную', onclick: () => setAsk('manual', 'Итог дня вручную — сколько жетонов?') }, coins(d.tokens, d.earned))
     : coins(d.tokens, d.earned);
   return h('div', { class: 'cd hc' },
@@ -72,15 +71,15 @@ function confirm(c, hb, d, ask) {
   const last = what => d.history.filter(x => x.what === what).slice(-1)[0];
   let warn = [], run;
   if (ask.what === 'next') {
-    const price = hb.price || 1, today = S.localIso().slice(0, 10);
+    const n = d.next, today = S.localIso().slice(0, 10);
     const at = c.sel !== today ? K.backdateAt(c.sel, S.localIso(), state.lastSessionAt) : S.localIso();
-    if (at) warn = K.checkChip(state, { habitId: hb.id, n: price, at, backdated: c.sel !== today || null });
-    run = () => c.act('chip', { habitId: hb.id, n: price }, hb.id, '+' + price + ' ф. Дайте жетон.');
+    if (at) warn = K.checkChip(state, { habitId: hb.id, n, at, backdated: c.sel !== today || null });
+    run = () => c.act('chip', { habitId: hb.id, n }, hb.id, n ? '+' + n + ' ф. Дайте ' + (n > 1 ? n + ' жетона.' : 'жетон.') : 'Записано. Жетон — за следующий раз.');
   } else if (ask.what === 'undo') {
     const x = last('done');
     run = () => x && c.act('void', { target: x.id, reason: 'убрано в окне фишек' }, hb.id, 'Убрано. Заберите жетон.');
   } else {
-    run = () => c.act('miss', { habitId: hb.id }, hb.id, 'Солнышко погасло');
+    run = () => c.act('miss', { habitId: hb.id }, hb.id, 'Огонёк погас');
   }
   return h('div', { class: 'cf' },
     warn.length ? h('div', { class: 'warnbox small' }, warn.map(w => h('p', {}, w))) : null,
@@ -90,7 +89,7 @@ function confirm(c, hb, d, ask) {
 
 function history(c, hb, d) {
   if (!c.ui.open[hb.id]) return null;
-  const text = x => x.what === 'done' ? gx('сделал', 'сделала') + (x.n !== (hb.price || 1) ? ' (' + x.n + ' ф.)' : '') : x.what === 'miss' ? 'промах' : 'итог дня ' + x.n + ' ф.';
+  const text = x => x.what === 'done' ? gx('сделал', 'сделала') : x.what === 'miss' ? 'промах' : 'итог дня ' + x.n + ' ф.';
   const list = d.history.slice().reverse();
   return h('div', { class: 'hist' }, list.length ? list.map((x, k) => h('div', { class: 'he' },
     h('span', {}, hhmm(x.at)), h('span', { class: 'x' }, text(x)),

@@ -6,6 +6,7 @@ export { quotePurchase, bankTotal, bankAvailable, jarTotal, snapshot } from './s
 export { weekChipSummary, checkChip, eveningChips, missesOn, dayHabitResults } from './chips.js';
 export { DAY_NAMES, DAY_ACC, weekdayNo, weekDays, backdateAt, weekDayStates, lateBackdated } from './backdate.js';
 export { taskTimes, dayCard } from './cards.js';
+export { countOf, ladderOf, fineStep, fixParams, fixEarned } from './scoring.js';
 export { applyEvent } from './events.js';
 export { replay, conservation } from './replay.js';
 export { canBuyNow, patienceForecast, weeksToSave, expectedCash, habitProgress } from './forecast.js';

@@ -1,5 +1,5 @@
 // Подписи: названия записей журнала, копилок, источников денег; описание записи одной строкой.
-import { events, state } from './core.js';
+import { K, events, state } from './core.js';
 import { dram, fmt } from './dom.js';
 
 export const TYPE = {
@@ -74,6 +74,9 @@ export const TEMPLATE = [
 ];
 
 export function timesLabel(hb) {
+  const c = K.countOf(hb);
+  if (c === 'fix') { const f = K.fixParams(hb); return 'за исправление · ' + f.start + ' ж. · огоньков ' + f.per + (f.motiv ? ' · мотивация' : '') + (hb.weekdaysOnly ? ' · пн–пт' : ''); }
+  if (c === 'fine') { const l = K.ladderOf(hb); return 'тонкая настройка · до ' + l.length + ' раз · до ' + l[l.length - 1] + ' ж. в день'; }
   const price = hb.price || 1;
   const parts = [price > 1 ? price + ' ф. за раз' : '1 ф. за раз'];
   if (hb.weeklyMax) parts.push('до ' + Math.round(hb.weeklyMax / price) + ' раз в неделю');

@@ -1,9 +1,10 @@
 // Движок: фишки недели — лимиты, дневные привычки с солнышками, предупреждения.
-import { addDays, dayKey, daySuns } from './config.js';
+import { addDays, dayKey } from './config.js';
+import { countOf, fineStep, fixEarned } from './scoring.js';
 
 /**
  * Итоги дневных привычек за прошедшие дни недели: с первого дня недели до дня before (не включая).
- * Солнышек N: фишки за день, если проколов меньше N. Ручной итог дня важнее автоматического.
+ * Счёт «за исправление» (scoring.js). Ручной итог дня важнее автоматического.
  */
 export function dayHabitResults(state, before) {
   const out = [];
@@ -17,7 +18,7 @@ export function dayHabitResults(state, before) {
       const key = h.id + '|' + d;
       const misses = state.dayMisses[key] || 0;
       const manual = state.dayManual[key];
-      const auto = misses < daySuns(h) ? (h.dayPrice || 2) : 0;
+      const auto = fixEarned(h, misses);   // «за исправление» (старые солнышки — с мотивацией)
       out.push({ habitId: h.id, day: d, misses, n: manual != null ? manual : auto, auto: manual == null });
     }
   }
@@ -33,8 +34,15 @@ export function weekChipSummary(state, week, today) {
   // дневные лимиты привычек
   const perHabitDay = new Map();
   let regular = 0, bonus = 0, recorded = 0, cutDaily = 0;
+  const fineDone = new Map();   // тонкая настройка: сколько раз уже сделано в этот день
   for (const c of w.chips) {
-    const n = c.n != null ? c.n : 1;
+    let n = c.n != null ? c.n : 1;
+    const hh = !c.bonus && state.habits[c.habitId];
+    if (hh && countOf(hh) === 'fine') {   // k-й раз за день стоит по лесенке, а не по записанному n
+      const fk = c.habitId + '|' + dayKey(c.at), k = fineDone.get(fk) || 0;
+      fineDone.set(fk, k + 1);
+      n = fineStep(hh, k);
+    }
     recorded += n;
     if (c.bonus) { bonus += n; continue; }
     const h = state.habits[c.habitId];
