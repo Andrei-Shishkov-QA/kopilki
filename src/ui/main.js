@@ -1,12 +1,17 @@
 // Запуск приложения.
 import { PALETTES, applyPalette, lsPalette, recompute, setEvents, setStatus, store } from './core.js';
-import { unlockBody } from './dom.js';
+import { toast, unlockBody } from './dom.js';
 import { render } from './render.js';
 import { redirectIfPinned } from './channel.js';
 import { applyFix, checkClock } from './clock.js';
 import { startPwa } from './pwa.js';
 
 if (redirectIfPinned()) throw new Error('переход на выбранную версию');   // дальше не запускаемся
+
+// любая ошибка на экране — не молча: короткая плашка с текстом (по скриншоту видно, что сломалось)
+function showError(e) { const m = e && (e.message || e.reason && e.reason.message || e.reason || e); toast('Ошибка: ' + String(m || 'неизвестная').slice(0, 160), 9000); }
+window.addEventListener('error', showError);
+window.addEventListener('unhandledrejection', showError);
 
 applyPalette(PALETTES.some(x => x[0] === lsPalette()) ? lsPalette() : 'red');
 

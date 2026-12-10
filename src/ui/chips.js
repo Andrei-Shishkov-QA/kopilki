@@ -1,6 +1,6 @@
 // Окно «Фишки за сегодня»: дни недели (запись задним числом), карточки заданий на иконках, бонусная фишка.
 import { K, S, add, gx, kid, state } from './core.js';
-import { h, richText, setKids, sheet, toast } from './dom.js';
+import { h, richText, setKids, sheet, toast, unlockBody } from './dom.js';
 import { noteEditor } from './habits.js';
 import { taskCard } from './chip-cards.js';
 import { activeHabits, dayNow, weekSum } from './queries.js';
@@ -8,6 +8,14 @@ import { activeHabits, dayNow, weekSum } from './queries.js';
 const UNDO_MS = 10 * 1000;   // «Записано · отменить 10»
 
 export function chipSheet() {
+  try { openChipSheet(); }
+  catch (e) {
+    document.querySelectorAll('.sheet-back').forEach(x => x.remove()); unlockBody();
+    toast('Окно фишек не открылось: ' + String(e && e.message || e).slice(0, 160) + '. Закройте приложение совсем и откройте снова.', 12000);
+  }
+}
+
+function openChipSheet() {
   let sel = dayNow();          // за какой день записываем (этап «Задним числом»)
   let bonusOpen = null;        // бонусная строка: null | 'give' | 'undo'
   const ui = { ask: null, hist: new Set(), recent: null };

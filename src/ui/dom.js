@@ -27,10 +27,10 @@ export function when(at) {
   return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 }
 
-export function toast(text) {
+export function toast(text, ms) {
   const t = h('div', { class: 'toast', role: 'status' }, text);
   document.body.append(t);
-  setTimeout(() => t.remove(), 2600);
+  setTimeout(() => t.remove(), ms || 2600);
 }
 
 // страница под окном не прокручивается и не «плавает» (iPhone): body фиксируется на месте
