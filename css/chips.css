@@ -1,0 +1,62 @@
+/* Окно «Фишки» — по утверждённому дизайну docs/design/zadaniya-2.html (раздел 2).
+   Нейтральный фон окна, белые карточки; цвет выбора, иконок и «Да» — из темы (--accent). */
+.chipsheet { --warn-y: #e5a91a; --warn-bg: color-mix(in srgb, #e5a91a 18%, var(--surface)); --warn-ink: color-mix(in srgb, #7a5000 80%, var(--ink));
+  --strong: color-mix(in srgb, var(--ink) 22%, transparent); --soft: color-mix(in srgb, var(--ink) 10%, transparent);
+  --acc-bg: color-mix(in srgb, var(--accent) 13%, var(--surface)); background: var(--bg); gap: 0; }
+.chipsheet .wr { display: flex; flex-direction: column; gap: 10px; }
+.chipsheet button { font: inherit; font-size: 14px; font-weight: 400; min-height: 0; padding: 8px 12px; border: 0.5px solid var(--strong); border-radius: 8px; background: transparent; color: var(--ink); }
+.chipsheet .ti { width: 1em; height: 1em; display: block; flex: none; }
+.chipsheet .cd { background: var(--surface); border: 0.5px solid var(--soft); border-radius: 12px; padding: 10px 12px 2px; }
+.chipsheet .cd.head { padding-bottom: 4px; }
+.chipsheet .hc { min-height: 128px; display: flex; flex-direction: column; }
+.chipsheet .hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 26px; }
+.chipsheet .nm { font-size: 15px; font-weight: 500; }
+.chipsheet .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.chipsheet .sub { font-size: 12px; color: var(--muted); }
+/* дни недели */
+.chipsheet .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 8px 0; }
+.chipsheet .days button { height: 46px; padding: 0; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; }
+.chipsheet .days button.td { background: var(--acc-bg); color: var(--accent); }
+.chipsheet .days button.sel { border: 2px solid var(--accent); }
+.chipsheet .days button.past { border: 2px solid var(--warn-y); }
+.chipsheet .days button:disabled { color: var(--muted); opacity: 0.45; }
+.chipsheet .days small { font-size: 9px; line-height: 1; }
+.chipsheet .ban { background: var(--warn-bg); color: var(--warn-ink); font-size: 13px; padding: 7px 10px; border-radius: 8px; }
+/* жетоны и иконки */
+.chipsheet .pot { display: flex; align-items: center; gap: 1px; font-size: 20px; flex: none; }
+.chipsheet .potb { border: 0; padding: 0; background: none; }
+.chipsheet .cn { color: #ef9f27; }
+.chipsheet .ash { color: var(--muted); opacity: 0.35; }
+.chipsheet .trow { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 8px; min-height: 44px; }
+.chipsheet .ib { width: 44px; height: 44px; padding: 0; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+.chipsheet .tic { color: var(--accent); }
+.chipsheet .off { opacity: 0.25; }
+.chipsheet .fls { display: flex; align-items: center; gap: 3px; font-size: 22px; }
+.chipsheet .sn { color: #ef9f27; }
+.chipsheet .dim { opacity: 0.18; }
+/* вопрос, отмена, история */
+.chipsheet .cf { margin-top: 10px; }
+.chipsheet .cf p { margin: 0 0 8px; font-size: 14px; }
+.chipsheet .cf .warnbox p { margin: 0; font-size: 13px; }
+.chipsheet .cf .warnbox { margin-bottom: 8px; padding: 8px 10px; }
+.chipsheet .bt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chipsheet .bt.one { grid-template-columns: 1fr; }
+.chipsheet .yes { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chipsheet .slots { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.chipsheet .slots button { width: 44px; height: 44px; padding: 0; }
+.chipsheet .slots button.on { border: 2px solid var(--accent); }
+.chipsheet .ud { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.chipsheet .lk { border: 0; padding: 0; background: none; color: var(--accent); font-size: inherit; cursor: pointer; }
+.chipsheet .ft { display: flex; justify-content: flex-end; align-items: center; min-height: 34px; margin-top: auto; }
+.chipsheet .hb { width: 34px; height: 34px; padding: 0; border: none; background: none; color: var(--muted); font-size: 21px; display: flex; align-items: center; justify-content: center; }
+.chipsheet .hist { margin-top: 8px; }
+.chipsheet .he { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); line-height: 22px; }
+.chipsheet .he .x { flex: 1; color: var(--ink); }
+.chipsheet .he .lk { font-size: 12px; }
+/* бонус */
+.chipsheet .bf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 0 2px; background: none; border: none; width: 100%; }
+.chipsheet .bf .gift { font-size: 58px; color: #e24b4a; }
+.chipsheet .bf span { font-size: 15px; font-weight: 500; }
+.chipsheet .why { width: 100%; margin-bottom: 8px; }
+.chipsheet .done { margin-top: 4px; min-height: 44px; }
+.chipsheet .trow.many { gap: 3px; flex-wrap: nowrap; }

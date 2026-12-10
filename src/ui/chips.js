@@ -1,8 +1,9 @@
-// Окно «Фишки за сегодня»: дни недели (запись задним числом), карточки заданий на иконках, бонусная фишка.
-import { K, S, add, gx, kid, state } from './core.js';
-import { h, richText, setKids, sheet, toast, unlockBody } from './dom.js';
-import { noteEditor } from './habits.js';
-import { taskCard } from './chip-cards.js';
+// Окно «Фишки» — как в утверждённом дизайне docs/design/zadaniya-2.html (раздел 2):
+// дни недели (запись задним числом), карточки заданий на иконках, бонус.
+import { K, S, add, state } from './core.js';
+import { h, setKids, sheet, toast, unlockBody } from './dom.js';
+import { taskCard, undoLine } from './chip-cards.js';
+import { icon } from './icons.js';
 import { activeHabits, dayNow, weekSum } from './queries.js';
 
 const UNDO_MS = 10 * 1000;   // «Записано · отменить 10»
@@ -17,10 +18,9 @@ export function chipSheet() {
 
 function openChipSheet() {
   let sel = dayNow();          // за какой день записываем (этап «Задним числом»)
-  let bonusOpen = null;        // бонусная строка: null | 'give' | 'undo'
-  const ui = { ask: null, hist: new Set(), recent: null };
+  const ui = { ask: null, open: {}, recent: null, bonus: false, why: '' };
   sheet((box, close) => {
-    const body = h('div', { class: 'stack' });
+    const body = h('div', { class: 'wr' });
     const past = () => sel !== dayNow();
     // время записи: сегодня — обычное, прошлый день — тот день, но позже последних итогов недели
     function stamp() {
@@ -30,12 +30,12 @@ function openChipSheet() {
       return { at, backdated: true, recordedAt: now };
     }
     function put(type, data) { const st = stamp(); return st ? add(type, { ...data, ...st }) : null; }
-    // действие на карточке: записать, показать «Записано · отменить 10»
-    function act(type, data, habitId, label) {
+    // действие: записать и показать «Записано · отменить 10» под этой карточкой
+    function act(type, data, key, label, recentLabel) {
       const e = put(type, data);
       if (!e) return;
       ui.ask = null;
-      ui.recent = { id: e.id, habitId, label: type === 'void' ? 'Убрано' : 'Записано', until: Date.now() + UNDO_MS };
+      ui.recent = { id: e.id, key, label: recentLabel || (type === 'void' ? 'Убрано' : 'Записано'), until: Date.now() + UNDO_MS };
       draw();
       toast(label);
     }
@@ -53,71 +53,61 @@ function openChipSheet() {
       if (left <= 0) { ui.recent = null; draw(); return; }
       const el = box.querySelector('[data-countdown]'); if (el) el.textContent = left;
     }, 250);
-    const ctx = { get sel() { return sel; }, ui, put, act, undoRecent, draw: () => draw(), info: hb => info(hb) };
+    const ctx = { get sel() { return sel; }, ui, act, undoRecent, draw: () => draw() };
 
     function days() {
       const list = K.weekDayStates(S.localIso(), state.lastSessionAt);
       if (!list.some(x => x.day === sel && (x.today || (!x.future && !x.closed)))) { sel = dayNow(); ui.ask = null; }
-      return h('div', { class: 'daystrip', role: 'group', 'aria-label': 'За какой день записать' }, list.map((x, i) => {
-        const off = x.future || x.closed, on = x.day === sel;
-        return h('button', { type: 'button', class: 'dayb' + (x.today ? ' today' : '') + (on ? (x.today ? ' sel' : ' sel past') : ''),
-          disabled: off ? true : null, 'aria-pressed': String(on), 'aria-label': K.DAY_ACC[i] + (x.today ? ', сегодня' : ''),
-          onclick: () => { if (!on) { sel = x.day; ui.ask = null; ui.recent = null; bonusOpen = null; draw(); } } },
-          h('b', {}, K.DAY_NAMES[i]), h('span', { class: 'num' }, Number(x.day.slice(8))), h('i', {}, x.today ? 'сегодня' : ''));
+      return h('div', { class: 'days', role: 'group', 'aria-label': 'За какой день записать' }, list.map((x, i) => {
+        const on = x.day === sel;
+        return h('button', { type: 'button', class: (x.today ? 'td' : '') + (on ? (x.today ? ' sel' : ' past') : ''),
+          disabled: x.future || x.closed ? true : null, 'aria-pressed': String(on), 'aria-label': K.DAY_ACC[i] + (x.today ? ', сегодня' : ''),
+          onclick: () => { if (!on) { sel = x.day; ui.ask = null; ui.recent = null; ui.bonus = false; draw(); } } },
+          K.DAY_NAMES[i], x.today ? h('small', {}, 'сегодня') : null);
       }));
     }
-    function bonusRow(c) {
-      const mine = state.week.chips.filter(x => x.bonus && String(x.at).slice(0, 10) === sel);
-      const reason = bonusOpen === 'give' ? h('input', { id: 'bonus-reason', type: 'text', placeholder: 'За что', 'aria-label': 'За что бонусная фишка' }) : null;
-      const shut = () => { bonusOpen = null; draw(); };
-      return h('div', { class: 'crow' + (bonusOpen ? ' open' : '') },
-        h('div', { class: 'chiprow' },
-          h('button', { type: 'button', class: 'cmain', 'aria-expanded': String(!!bonusOpen), onclick: () => { bonusOpen = bonusOpen ? null : 'give'; draw(); } },
-            h('span', { class: 'ctitle' }, h('b', {}, 'Бонусная фишка'), h('span', { class: 'small muted' }, 'осталось ' + c.bonusLeft + ' из ' + state.config.weeklyBonusChipLimit + ' на неделю')),
-            h('span', { class: 'ccount num' }, mine.length)),
-          h('button', { type: 'button', class: 'info', 'aria-label': 'Правила: бонусная фишка', onclick: () => info(null) }, 'i')),
-        bonusOpen === 'give' ? h('div', { class: 'cconfirm' }, reason,
-          h('div', { class: 'row' }, h('button', { type: 'button', onclick: shut }, 'Нет'),
-            h('button', { class: 'primary', type: 'button', onclick: () => { if (put('chip', { bonus: true, n: 1, reason: reason.value.trim() })) { bonusOpen = null; draw(); toast('Бонусная фишка: +1. Дайте жетон.'); } } }, 'Дать фишку')),
-          mine.length ? h('button', { type: 'button', class: 'ghost small', onclick: () => { bonusOpen = 'undo'; draw(); } }, 'Убрать одну бонусную за ' + (past() ? 'этот день' : 'сегодня')) : null) : null,
-        bonusOpen === 'undo' ? h('div', { class: 'cconfirm' },
-          h('p', { class: 'small' }, 'Убрать последнюю бонусную фишку? В журнале останется запись, её можно будет вернуть.'),
-          h('div', { class: 'row' }, h('button', { type: 'button', onclick: shut }, 'Нет'),
-            h('button', { class: 'primary', type: 'button', onclick: () => { const last = mine[mine.length - 1]; if (last && put('void', { target: last.id, reason: 'убрана в окне фишек' })) toast('Бонусная фишка убрана. Заберите жетон.'); shut(); } }, 'Убрать'))) : null);
+    function bonus() {
+      const open = ui.bonus;
+      let why = null, warn = [];
+      if (open) {
+        why = h('input', { id: 'bonus-reason', class: 'why', type: 'text', placeholder: 'За что', 'aria-label': 'За что бонус', value: ui.why });
+        why.addEventListener('input', () => { ui.why = why.value; why.style.borderColor = ''; });
+        warn = K.checkChip(state, { bonus: true, n: 1, at: S.localIso() });
+      }
+      return h('div', { class: 'cd' },
+        h('button', { type: 'button', class: 'bf', 'aria-expanded': String(open), onclick: () => { ui.bonus = !open; draw(); } }, giftIcon(), h('span', {}, 'Бонус')),
+        open ? h('div', { class: 'cf' },
+          warn.length ? h('div', { class: 'warnbox small' }, warn.map(w => h('p', {}, w))) : null,
+          why,
+          h('div', { class: 'bt' },
+            h('button', { type: 'button', onclick: () => { ui.bonus = false; draw(); } }, 'Нет'),
+            h('button', { type: 'button', class: 'yes', onclick: () => {
+              ui.bonus = false;
+              act('chip', { bonus: true, n: 1, reason: ui.why.trim() }, 'b', 'Бонус: +1. Дайте жетон.', 'Бонус записан');
+              ui.why = '';
+            } }, 'Дать'))) : null,
+        undoLine(ctx, 'b'),
+        h('div', { style: 'height:8px' }));
     }
     function draw() {
       const c = weekSum();
-      const strip = days();
+      const top = h('div', { class: 'cd head' },
+        h('div', { class: 'hd' }, h('span', { class: 'nm' }, 'Фишки'), h('span', { class: 'sub num' }, 'неделя: ' + c.payable + ' из ' + state.config.weeklyChipLimit)),
+        days());
       const habits = activeHabits();
       const keepScroll = box.scrollTop;
       setKids(body,
-        h('div', { class: 'top' }, h('h2', {}, 'Фишки за сегодня'), h('span', { class: 'small muted num' }, 'неделя: ' + c.payable + ' из ' + state.config.weeklyChipLimit)),
-        strip,
-        past() ? h('div', { class: 'backbanner' }, 'Записываете за ' + K.DAY_ACC[K.weekdayNo(sel)]) : null,
-        h('p', { class: 'small muted' }, kid() + gx(' начал сам', ' начала сама') + ', без напоминания? Нажмите на следующий значок.'),
-        habits.length ? h('div', { class: 'stack' },
-          habits.some(hb => hb.mode !== 'day') ? h('p', { class: 'label' }, 'За каждый раз') : null,
-          habits.filter(hb => hb.mode !== 'day').map(hb => taskCard(ctx, hb)),
-          habits.some(hb => hb.mode === 'day') ? h('p', { class: 'label', style: 'margin-top:6px' }, 'За день — солнышки') : null,
-          habits.filter(hb => hb.mode === 'day').map(hb => taskCard(ctx, hb))) :
-          h('p', { class: 'muted' }, 'Нет активных заданий. Добавьте их во вкладке «Привычки».'),
-        bonusRow(c),
-        h('button', { type: 'button', class: 'ghost', onclick: close }, 'Готово'));
+        top,
+        past() ? h('div', { class: 'ban' }, 'Записываете за ' + K.DAY_ACC[K.weekdayNo(sel)]) : null,
+        habits.length ? habits.map(hb => taskCard(ctx, hb)) : h('p', { class: 'small muted' }, 'Нет активных заданий. Добавьте их во вкладке «Привычки».'),
+        bonus(),
+        h('button', { type: 'button', class: 'ghost done', onclick: close }, 'Готово'));
       box.scrollTop = keepScroll;
-      const r = box.querySelector('#bonus-reason'); if (r) r.focus();
     }
-    function info(hb) {
-      const dayRule = hb && hb.mode === 'day' ? 'Солнышек ' + K.daySuns(hb) + '. Пока горит хоть одно — за день ' + (hb.dayPrice || 2) + ' ф., они начислятся сами на следующий день. Погасли все — за день фишек нет. Итог дня можно поставить вручную: нажмите на жетоны.' : null;
-      setKids(body,
-        h('h2', {}, hb ? hb.name : 'Бонусная фишка'),
-        hb ? h('p', { class: 'small muted' }, dayRule || (hb.dailyMax ? 'До ' + hb.dailyMax + ' фишек в день.' : 'Без дневного лимита.')) : null,
-        h('div', { class: 'sheettext' }, richText(hb ? (hb.note || 'Листок пока пустой.') : 'Когда: за что-то особенное, не из списка дел.\nПравило: заранее не обещаем.\nЛимит: не больше ' + state.config.weeklyBonusChipLimit + ' в неделю.\nСовет: причину лучше записать — она останется в журнале.')),
-        h('div', { class: 'row' },
-          h('button', { type: 'button', onclick: draw }, 'Назад'),
-          hb ? h('button', { type: 'button', onclick: () => { close(); noteEditor(hb); } }, 'Изменить листок') : null));
-    }
-    box.classList.add('tall');
+    box.classList.add('tall', 'chipsheet');
     box.append(body);
     draw();
   });
 }
+
+function giftIcon() { const s = h('span'); s.innerHTML = icon('gift', 'gift'); return s.firstChild; }
