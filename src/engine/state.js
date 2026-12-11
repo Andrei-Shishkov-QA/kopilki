@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG, bonusPct, clone } from './config.js';
 // ---------------------------------------------------------------- состояние
 
 export function emptyWeek() {
-  return { chips: [], misses: [], evenings: [], incomes: [], spends: [], advances: [], withdrawRequests: [], notes: [], startedAt: null };
+  return { chips: [], misses: [], evenings: [], fixes: [], incomes: [], spends: [], advances: [], withdrawRequests: [], notes: [], startedAt: null };
 }
 
 export function initialState(config) {
@@ -29,6 +29,7 @@ export function initialState(config) {
     docs: {},                                       // тексты: «Как пользоваться», правила копилок
     warnings: [],
     unknownTypes: [],                               // виды записей из более новой версии
+    pastFixed: {},                                  // запись прошлой недели → id поправки pastfix (этап 6)
     lastBackup: null,                               // когда последний раз сохраняли копию
   };
 }

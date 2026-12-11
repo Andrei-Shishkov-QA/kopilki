@@ -3,7 +3,7 @@ import { K, events, state } from './core.js';
 import { dram, fmt } from './dom.js';
 
 export const TYPE = {
-  setup: 'Стартовая настройка', config: 'Изменение правил', chip: 'Фишка', miss: 'Промах', income: 'Деньги пришли', spend: 'Деньги ушли',
+  setup: 'Стартовая настройка', config: 'Изменение правил', chip: 'Фишка', miss: 'Промах', pastfix: 'Поправка за прошлую неделю', income: 'Деньги пришли', spend: 'Деньги ушли',
   advance: 'Аванс', withdraw_request: 'Заявка в банк', note: 'Заметка', note_resolve: 'Разбор заметки', habit: 'Привычка', habit_note: 'Листок привычки',
   goals_set: 'Цели', forbidden: 'Запрещённые покупки', session: 'Итоги недели', void: 'Отмена записи', edit: 'Исправление',
   transfer: 'Переложено', balance_set: 'Остатки копилок', doc: 'Текст',
@@ -15,6 +15,7 @@ export function describe(e) {
     case 'note_resolve': return 'статус: ' + e.status;
     case 'chip': return (e.bonus ? 'бонусная' + (e.reason ? ': ' + e.reason : '') : (state.habits[e.habitId] || {}).name || e.habitId) + (e.n !== 1 && e.n != null ? ' ×' + e.n : '') + (e.evening ? ' (итог дня ' + e.day + ')' : '');
     case 'miss': return (state.habits[e.habitId] || {}).name || e.habitId;
+    case 'pastfix': { const t = events.find(x => x.id === e.target); return signed(e.delta) + ' ж. · стёрта запись' + (t ? ' от ' + String(t.at).slice(8, 10) + '.' + String(t.at).slice(5, 7) + ': ' + (TYPE[t.type] || t.type).toLowerCase() + ' ' + describe(t) : '') + (e.reason ? ' · «' + e.reason + '»' : ''); }
     case 'habit': return e.habit.name + ' · ' + (HSTATUS[e.habit.status] || e.habit.status);
     case 'habit_note': return (state.habits[e.habitId] || {}).name || e.habitId;
     case 'withdraw_request': return dram(e.amount) + (e.what ? ' · ' + e.what : '');
@@ -35,7 +36,10 @@ export function describe(e) {
 
 export const KINDS = [['all', 'Всё'], ['chips', 'Фишки'], ['money', 'Деньги'], ['habits', 'Привычки'], ['notes', 'Заметки'], ['sessions', 'Итоги'], ['settings', 'Настройки']];
 
-export const KIND_OF = { chip: 'chips', miss: 'chips', income: 'money', spend: 'money', advance: 'money', withdraw_request: 'money', transfer: 'money', balance_set: 'money',
+/** Число со знаком: +2, −1, 0. */
+export const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n || 0);
+
+export const KIND_OF = { chip: 'chips', miss: 'chips', pastfix: 'chips', income: 'money', spend: 'money', advance: 'money', withdraw_request: 'money', transfer: 'money', balance_set: 'money',
   habit: 'habits', habit_note: 'habits', note: 'notes', note_resolve: 'notes', session: 'sessions', config: 'settings', setup: 'settings', goals_set: 'money', forbidden: 'settings', doc: 'settings' };
 
 // ------------------------------------------------------------ неделя: общие помощники

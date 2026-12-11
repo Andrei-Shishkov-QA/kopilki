@@ -104,6 +104,7 @@ export function earnedSheet() {
         h('p', { class: 'muted' }, 'На этой неделе фишек пока нет.'),
       h('div', { class: 'panel' }, h('div', { class: 'kvs' },
         h('div', { class: 'kv' }, h('span', {}, 'Всего фишек'), h('span', {}, c.payable)),
+        c.fix ? h('div', { class: 'kv' }, h('span', {}, 'Из них поправка за прошлые недели'), h('span', {}, (c.fix > 0 ? '+' : '−') + Math.abs(c.fix))) : null,
         c.overflow ? h('div', { class: 'kv' }, h('span', {}, 'Сверх максимума — за полцены в банк'), h('span', {}, c.overflow + ' → ' + dram(Math.floor(c.overflow * price / 2)))) : null,
         c.cutDaily + c.cutBonus ? h('div', { class: 'kv' }, h('span', {}, 'Сверх дневных и бонусных лимитов, не оплачивается'), h('span', {}, c.cutDaily + c.cutBonus)) : null,
         h('div', { class: 'kv' }, h('span', {}, 'Это примерно'), h('span', {}, dram(c.payable * price + Math.floor(c.overflow * price / 2)))))),

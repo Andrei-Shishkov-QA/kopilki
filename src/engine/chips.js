@@ -63,7 +63,9 @@ export function weekChipSummary(state, week, today) {
   regular += dayChips;
   const bLim = bonusLimit(cfg);
   const bonusOk = Math.min(bonus, bLim);
-  const total = Math.min(regular + bonusOk, cfg.weeklyChipLimit);
+  const fix = (w.fixes || []).reduce((s, f) => s + (Number(f.delta) || 0), 0);   // поправки за прошлые недели (этап 6)
+  const sum = Math.max(0, regular + bonusOk + fix);
+  const total = Math.min(sum, cfg.weeklyChipLimit);
   return {
     recorded,
     dayChips,
@@ -72,8 +74,9 @@ export function weekChipSummary(state, week, today) {
     bonus: bonusOk,
     cutDaily,
     cutBonus: bonus - bonusOk,
-    cutWeekly: regular + bonusOk - total,
-    overflow: regular + bonusOk - total,        // сверх лимита недели: каждая — за полцены, сразу в банк
+    fix,
+    cutWeekly: sum - total,
+    overflow: sum - total,        // сверх лимита недели: каждая — за полцены, сразу в банк
     atMax: total >= cfg.weeklyChipLimit,
     payable: total,
     leftThisWeek: cfg.weeklyChipLimit - total,

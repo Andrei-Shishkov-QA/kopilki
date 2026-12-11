@@ -1,7 +1,7 @@
 // Журнал записей: фильтры, отмена и возврат записей.
-import { S, add, events, state, who } from './core.js';
+import { K, S, add, events, state, who } from './core.js';
 import { h, sheet, toast, when } from './dom.js';
-import { KINDS, KIND_OF, TYPE, describe } from './labels.js';
+import { KINDS, KIND_OF, TYPE, describe, signed } from './labels.js';
 import { render } from './render.js';
 
 // журнал: фильтры живут, пока открыта вкладка
@@ -33,6 +33,8 @@ export function logView() {
         search),
       h('p', { class: 'small muted' }, 'Найдено: ' + all.length + ' из ' + events.length + '. Записи не стираются: отмена добавляет новую запись, и её тоже можно вернуть.'),
       list.length ? h('div', { class: 'list' }, list.map(e => {
+        const fixId = state.pastFixed && state.pastFixed[e.id], fixE = fixId && byId.get(fixId);
+        if (fixId && !state.voided.includes(fixId)) return pastFixedItem(e, fixE);   // стёрта поправкой
         const isVoid = state.voided.includes(e.id);
         const voidId = state.voidOf && state.voidOf[e.id];
         const v = voidId && voids.find(x => x.id === voidId);
@@ -40,10 +42,29 @@ export function logView() {
           h('div', { class: 'text' }, h('b', {}, TYPE[e.type] || e.type), describe(e) ? ' — ' + describe(e) : ''),
           isVoid
             ? h('button', { type: 'button', class: 'ghost small', onclick: () => reasonSheet('Вернуть запись?', 'Запись снова будет учитываться.', 'Вернуть', reason => add('void', { target: voidId, reason })) }, 'Вернуть')
+            : K.PASTFIX_TYPES.includes(e.type) && K.inClosedWeek(state, e) ? h('button', { type: 'button', class: 'ghost small', onclick: () => pastSheet(e) }, 'Стереть')
             : h('button', { type: 'button', class: 'ghost small', onclick: () => reasonSheet('Отменить запись?', (TYPE[e.type] || e.type) + (describe(e) ? ': ' + describe(e) : ''), 'Отменить запись', reason => add('void', { target: e.id, reason })) }, 'Отменить'),
           h('div', { class: 'meta' }, who(e.by), ' · ', when(e.at), e.backdated && e.recordedAt ? ' · записано задним числом: ' + when(e.recordedAt) : '', isVoid && v ? ' · отменена: ' + who(v.by) + (v.reason ? ', «' + v.reason + '»' : '') : ''));
       })) : h('p', { class: 'muted' }, 'Ничего не найдено.'),
       all.length > list.length ? h('button', { type: 'button', class: 'ghost', onclick: () => { logF.limit += 50; render(); } }, 'Ещё ' + Math.min(50, all.length - list.length)) : null));
+}
+
+// запись подведённой недели: стереть можно только после «Вы уверены?»; поправка — в эту неделю
+function pastSheet(e) {
+  const delta = K.pastFixDelta(events, e.id);
+  if (delta == null) { toast('Эту запись стереть нельзя.'); return; }
+  const what = (TYPE[e.type] || e.type) + (describe(e) ? ': ' + describe(e) : '');
+  const fix = delta === 0 ? 'На тех итогах эта запись жетонов не меняла — поправки не будет.'
+    : 'В эту неделю добавится поправка: ' + (delta > 0 ? '+' : '−') + Math.abs(delta) + ' ' + (Math.abs(delta) === 1 ? 'жетон' : Math.abs(delta) < 5 ? 'жетона' : 'жетонов') + '.';
+  reasonSheet('Вы уверены?', what + '. Эта неделя уже подведена (итоги ' + when(state.lastSessionAt) + ' и раньше) — она не пересчитается. ' + fix, 'Да, стереть',
+    reason => add('pastfix', { target: e.id, delta, reason }));
+}
+function pastFixedItem(e, f) {
+  const canBack = f && !K.inClosedWeek(state, f);   // вернуть — пока поправка в этой неделе
+  return h('div', { class: 'item voided' },
+    h('div', { class: 'text' }, h('b', {}, TYPE[e.type] || e.type), describe(e) ? ' — ' + describe(e) : ''),
+    canBack ? h('button', { type: 'button', class: 'ghost small', onclick: () => reasonSheet('Вернуть запись?', 'Поправка ' + signed(f.delta) + ' ж. уберётся из этой недели.', 'Вернуть', reason => add('void', { target: f.id, reason })) }, 'Вернуть') : null,
+    h('div', { class: 'meta' }, who(e.by), ' · ', when(e.at), ' · стёрта: ' + who(f.by) + ', ' + when(f.at) + ', поправка ' + signed(f.delta) + ' ж.' + (f.reason ? ', «' + f.reason + '»' : '')));
 }
 
 export function reasonSheet(title, text, action, done) {

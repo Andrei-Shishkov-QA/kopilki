@@ -89,6 +89,11 @@ export function applyEvent(state, e) {
       if (e.evening && e.habitId) { state.dayManual[e.habitId + '|' + (e.day || dayKey(e.at))] = e.n != null ? e.n : 0; state.week.evenings.push(e); }  // ручной итог дня
       else state.week.chips.push(e);
       break;
+    case 'pastfix': {   // стёрли запись уже подведённой недели: старая неделя не меняется, поправка — в эту
+      state.week.fixes.push(e);
+      state.pastFixed[e.target] = e.id;
+      break;
+    }
     case 'miss': {
       state.week.misses.push(e);
       const k = e.habitId + '|' + dayKey(e.at);

@@ -26,3 +26,4 @@ await import('./family.test.js');
 await import('./backdate.test.js');
 await import('./cards.test.js');
 await import('./bonus.test.js');
+await import('./pastfix.test.js');

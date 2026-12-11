@@ -115,7 +115,7 @@ function openChipSheet() {
     function draw() {
       const c = weekSum();
       const top = h('div', { class: 'cd head' },
-        h('div', { class: 'hd' }, h('span', { class: 'nm' }, 'Фишки'), h('span', { class: 'sub num' }, 'неделя: ' + c.payable + ' из ' + state.config.weeklyChipLimit + (bonusSum() ? ' · из них бонус ' + bonusSum() : ''))),
+        h('div', { class: 'hd' }, h('span', { class: 'nm' }, 'Фишки'), h('span', { class: 'sub num' }, 'неделя: ' + c.payable + ' из ' + state.config.weeklyChipLimit + (bonusSum() ? ' · из них бонус ' + bonusSum() : '') + (c.fix ? ' · поправка ' + (c.fix > 0 ? '+' : '−') + Math.abs(c.fix) : ''))),
         days());
       const habits = activeHabits();
       const keepScroll = box.scrollTop;

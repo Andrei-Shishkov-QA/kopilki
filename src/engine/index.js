@@ -7,6 +7,7 @@ export { weekChipSummary, checkChip, eveningChips, missesOn, dayHabitResults } f
 export { DAY_NAMES, DAY_ACC, weekdayNo, weekDays, backdateAt, weekDayStates, lateBackdated } from './backdate.js';
 export { taskTimes, dayCard } from './cards.js';
 export { countOf, ladderOf, fineStep, fixParams, fixEarned, daysOf, onDay, daysCount } from './scoring.js';
+export { inClosedWeek, pastFixDelta, PASTFIX_TYPES } from './pastfix.js';
 export { applyEvent } from './events.js';
 export { replay, conservation } from './replay.js';
 export { canBuyNow, patienceForecast, weeksToSave, expectedCash, habitProgress } from './forecast.js';
