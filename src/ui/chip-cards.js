@@ -3,6 +3,7 @@
 import { K, S, gx, state } from './core.js';
 import { h } from './dom.js';
 import { hasIcon, icon } from './icons.js';
+import { coinEl, flameEl } from './marks.js';
 
 export const DEFAULT_ICON = 'circle-check';   // пока выбора нет (редактор задания — этап 3)
 export const taskIcon = hb => (hb && hasIcon(hb.icon) ? hb.icon : DEFAULT_ICON);
@@ -13,7 +14,7 @@ const svg = (name, cls) => { const s = h('span', { class: 'svgw' }); s.innerHTML
 /** Жетоны за день: заработанные — золотые, остальные — бледные. */
 export function coins(pot, earned) {
   return h('span', { class: 'pot', 'aria-label': 'Жетонов за день: ' + earned + ' из ' + pot },
-    Array.from({ length: pot }, (_, i) => svg('coin', i < earned ? 'cn' : 'ash')));
+    Array.from({ length: pot }, (_, i) => coinEl(i < earned)));
 }
 
 /** Строка «Записано · отменить 10» под карточкой, если последнее действие — здесь. */
@@ -37,7 +38,7 @@ export function taskCard(c, hb) {
   const row = h('div', { class: 'trow' + (d.kind !== 'fix' && d.icons > 6 ? ' many' : '') });
   if (d.kind === 'fix') {
     // огоньки: промах — огонёк бледнеет; погас последний — гаснет жетон, огоньки загораются снова
-    row.append(h('span', { class: 'fls', 'aria-label': 'Огоньков ' + (d.per - d.dimmed) + ' из ' + d.per }, Array.from({ length: d.per }, (_, k) => svg('flame', 'fl' + (k < d.dimmed ? ' dim' : '')))),
+    row.append(h('span', { class: 'fls', 'aria-label': 'Огоньков ' + (d.per - d.dimmed) + ' из ' + d.per }, Array.from({ length: d.per }, (_, k) => flameEl(k < d.dimmed))),
       h('span', { style: 'flex:1' }),
       h('button', { type: 'button', disabled: d.out ? true : null, onclick: () => setAsk('miss', pre + 'Был промах?') }, 'Промах'));
   } else {

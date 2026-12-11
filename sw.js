@@ -62,6 +62,7 @@ const FILES = [
   'src/ui/journal.js',
   'src/ui/jar-tools.js',
   'src/ui/kid.js',
+  'src/ui/marks.js',
   'src/ui/labels.js',
   'src/ui/main.js',
   'src/ui/money-sheets.js',

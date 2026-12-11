@@ -13,21 +13,29 @@ export function fold(key, section, summary) {
   const open = load();
   const head = section.querySelector('.phead');
   const sum = h('p', { class: 'fsum small muted' }, summary);
-  const chev = svg('chevron-down', 'fchev');
   const title = head.querySelector('h2');
-  const btn = h('button', { type: 'button', class: 'ftitle', 'aria-expanded': String(open.has(key)) }, title.cloneNode(true), chev);
-  title.replaceWith(btn);
+  const tbtn = h('button', { type: 'button', class: 'ftitle' }, title.cloneNode(true));
+  title.replaceWith(tbtn);
   head.after(sum);
-  const apply = isOpen => { section.classList.toggle('folded', !isOpen); btn.setAttribute('aria-expanded', String(isOpen)); };
-  btn.addEventListener('click', () => { const s = load(); const isOpen = !s.has(key); if (isOpen) s.add(key); else s.delete(key); saveOpen(s); apply(isOpen); });
+  // по наброску: стрелка свернуть/развернуть — справа внизу блока
+  const cb = h('button', { type: 'button', class: 'fcb' });
+  section.append(h('div', { class: 'ffoot' }, cb));
+  const apply = isOpen => {
+    section.classList.toggle('folded', !isOpen);
+    for (const b of [tbtn, cb]) b.setAttribute('aria-expanded', String(isOpen));
+    cb.setAttribute('aria-label', isOpen ? 'Свернуть' : 'Развернуть');
+    cb.replaceChildren(svg(isOpen ? 'chevron-up' : 'chevron-down', 'fchev'));
+  };
+  const toggle = () => { const s = load(); const isOpen = !s.has(key); if (isOpen) s.add(key); else s.delete(key); saveOpen(s); apply(isOpen); };
+  tbtn.addEventListener('click', toggle);
+  cb.addEventListener('click', toggle);
   apply(open.has(key));
   return section;
 }
 
 /** Поле, которое не вводится, а считается само (сероватое, с замочком). */
 export function lockField(id, label, value) {
-  const input = h('input', { id, type: 'number', 'aria-label': label + ' (считается сам)', disabled: true, class: 'lockin' });
+  const input = h('input', { id, type: 'number', 'aria-label': label + ' (считается сам)', readonly: true, tabindex: '-1', class: 'lockin' });
   input.value = value;
-  const wrap = h('div', { class: 'lockwrap' }, input, svg('lock', 'lockic'));
-  return { input, field: field(label, wrap) };
+  return { input, field: field(h('span', { class: 'locklb' }, label, svg('lock', 'lockic')), input) };
 }

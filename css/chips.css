@@ -33,7 +33,7 @@
 .chipsheet .off { opacity: 0.25; }
 .chipsheet .fls { display: flex; align-items: center; gap: 3px; font-size: 22px; }
 .chipsheet .fl { color: #d85a30; }
-.chipsheet .dim { opacity: 0.18; }
+.chipsheet .dim { opacity: 0.2; }
 /* вопрос, отмена, история */
 .chipsheet .cf { margin-top: 10px; }
 .chipsheet .cf p { margin: 0 0 8px; font-size: 14px; }
@@ -120,3 +120,18 @@
 .chipsheet .bi { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .chipsheet .bi .gift { font-size: 20px; color: #e24b4a; }
 .chipsheet .cg { display: grid; grid-template-columns: repeat(5, 18px); gap: 2px; direction: rtl; font-size: 18px; margin-left: auto; }
+/* значки (этап 8): погасший огонёк — зачёркнут / потухший; панель «Ещё → Цвета и вид» */
+.chipsheet .strk, .marks .strk { position: relative; display: inline-flex; }
+.chipsheet .strk::after, .marks .strk::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 2px; background: var(--muted); transform: rotate(-40deg); }
+.chipsheet .offic, .marks .offic { color: var(--muted); }
+.marks { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.marks .ti { width: 1em; height: 1em; display: block; }
+.marks .mit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0; border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-align: left; font: inherit; font-size: 14px; }
+.marks .mit:last-of-type { border-bottom: 0; }
+.marks .mnm { flex: 1; }
+.marks .mcur { width: 36px; display: flex; justify-content: center; font-size: 26px; }
+.marks .mch { font-size: 18px; color: var(--muted); }
+.marks .mop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 4px 0 12px; border-bottom: 0.5px solid var(--line); }
+.marks .mop button { aspect-ratio: 1; width: 100%; padding: 0; min-height: 0; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+.marks .mop button.on { border: 2px solid var(--accent); }
+.marks .cn { color: #ef9f27; } .marks .fl { color: #d85a30; } .marks .bo { color: #e24b4a; } .marks .dim { opacity: 0.2; }

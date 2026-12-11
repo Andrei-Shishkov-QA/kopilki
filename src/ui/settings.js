@@ -131,7 +131,7 @@ export function settingsView() {
     group('money', 'Деньги на неделю', 'money', 'На руки ' + dram(sd.onHand) + ' · весь бюджет ' + dram(c0.week), num('onHand', 'На руки в неделю, ' + cur()), calc),
     group('chips', 'Фишки', 'chips', dram(sd.chipPrice) + ', до ' + sd.weeklyChipLimit + ' в неделю · бонусы ' + (sd.weeklyBonusChipLimit == null ? 'без лимита' : 'до ' + sd.weeklyBonusChipLimit),
       h('div', { class: 'grid2' }, num('chipPrice', 'Цена фишки, ' + cur()), num('weeklyChipLimit', 'Лимит в неделю'), num('weeklyBonusChipLimit', 'Бонусных в неделю', 'Пусто — без лимита', true))),
-    group('shares', 'Доли копилок, %', 'shares', 'банк ' + sd.pBank + ' · цели ' + sd.pGoals + ' · другим ' + sd.pOthers + ' · кошелёк ' + sd.pWallet + ' (каникулы ' + sd.holiday + ')',
+    group('shares', 'Доли копилок, %', 'shares', 'Банк ' + sd.pBank + ' · Цели ' + sd.pGoals + ' · Для других ' + sd.pOthers + ' · Кошелёк ' + sd.pWallet,
       h('div', { class: 'grid2' }, num('pBank', 'Банк'), num('pGoals', 'Цели'), num('pOthers', 'Для других'), walletIn.field, num('holiday', 'Кошелёк на каникулах'))),
     group('bank', 'Банк', 'bank', sd.rate + '% в месяц · лежит ' + sd.lock + ' нед. · снять от ' + dram(sd.minW),
       h('div', { class: 'grid2' }, num('rate', 'Проценты в месяц, %'), num('icap', 'Проценты с суммы до, ' + cur()), num('lock', 'Взнос лежит, недель'), num('minW', 'Снять от, ' + cur()))),

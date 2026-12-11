@@ -45,7 +45,7 @@ export const KIND_OF = { chip: 'chips', miss: 'chips', pastfix: 'chips', income:
 // ------------------------------------------------------------ неделя: общие помощники
 export const HSTATUS = { active: 'активная', candidate: 'будущая', graduated: 'выпускник' };
 
-export const CFGNAME = { weeklyBase: 'база', chipPrice: 'цена фишки', weeklyChipLimit: 'лимит недели', weeklyBonusChipLimit: 'бонусных', proportion: 'доли', holidayWalletPct: 'кошелёк на каникулах', walletCap: 'потолок кошелька', monthlyCap: 'потолок 4 недель', topUpMaxPct: 'доплата', bank: 'банк', bonus: 'бонус', gift: 'подарки', palette: 'цвета', holidayNow: 'каникулы сейчас', holidays: 'периоды каникул', jarStyle: 'вид копилок', budgetStyle: 'вид бюджета' };
+export const CFGNAME = { weeklyBase: 'база', chipPrice: 'цена фишки', weeklyChipLimit: 'лимит недели', weeklyBonusChipLimit: 'бонусных', proportion: 'доли', holidayWalletPct: 'кошелёк на каникулах', walletCap: 'потолок кошелька', monthlyCap: 'потолок 4 недель', topUpMaxPct: 'доплата', bank: 'банк', bonus: 'бонус', gift: 'подарки', palette: 'цвета', icons: 'значки', holidayNow: 'каникулы сейчас', holidays: 'периоды каникул', jarStyle: 'вид копилок', budgetStyle: 'вид бюджета' };
 
 export function configText(p) {
   return Object.keys(p).map(k => {

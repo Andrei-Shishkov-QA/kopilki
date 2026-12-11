@@ -4,6 +4,7 @@ import { K, S, add, state } from './core.js';
 import { h, setKids, sheet, toast, unlockBody } from './dom.js';
 import { taskCard, undoLine } from './chip-cards.js';
 import { icon } from './icons.js';
+import { bonusEl, coinEl } from './marks.js';
 import { activeHabits, dayNow, weekSum } from './queries.js';
 
 const UNDO_MS = 10 * 1000;   // «Записано · отменить 10»
@@ -93,7 +94,7 @@ function openChipSheet() {
             } }, 'Дать')));
       }
       return h('div', { class: 'cd' },
-        h('button', { type: 'button', class: 'bf', 'aria-expanded': String(open), onclick: () => { ui.bonus = !open; ui.ask = null; draw(); } }, giftIcon('gift'), h('span', {}, 'Бонус')),
+        h('button', { type: 'button', class: 'bf', 'aria-expanded': String(open), onclick: () => { ui.bonus = !open; ui.ask = null; draw(); } }, bonusEl('gift'), h('span', {}, 'Бонус')),
         body, undoLine(ctx, 'b'), h('div', { style: 'height:8px' }));
     }
     // выданные бонусы недели — карточки над кнопкой
@@ -104,7 +105,7 @@ function openChipSheet() {
         return h('div', { class: 'cd hc' },
           h('div', { class: 'hd' }, h('span', { class: 'nm cut' }, op ? 'Бонус' : why)),
           op ? h('p', { class: 'full' }, why) : null,
-          h('div', { class: 'trow' }, h('span', { class: 'bi' }, giftIcon('gift'), K.DAY_NAMES[K.weekdayNo(e.at.slice(0, 10))] + ', ' + e.at.slice(11, 16)),
+          h('div', { class: 'trow' }, h('span', { class: 'bi' }, bonusEl('gift'), K.DAY_NAMES[K.weekdayNo(e.at.slice(0, 10))] + ', ' + e.at.slice(11, 16)),
             h('div', { class: 'cg', 'aria-label': n + ' ж.' }, Array.from({ length: n }, () => coinSvg(true)))),
           op && k === list.length - 1 ? h('div', { class: 'he', style: 'justify-content:flex-end' },
             h('button', { type: 'button', class: 'lk', onclick: () => act('void', { target: e.id, reason: 'бонус стёрт' }, 'b', 'Бонус стёрт') }, 'стереть')) : null,
@@ -138,5 +139,5 @@ function openChipSheet() {
 }
 
 function giftIcon(name) { const s = h('span'); s.innerHTML = icon(name, name === 'gift' ? 'gift' : ''); return s.firstChild; }
-function coinSvg(on) { const s = h('span'); s.innerHTML = icon('coin', on ? 'cn' : 'ash'); return s.firstChild; }
+const coinSvg = on => coinEl(on);
 const bonusSum = () => state.week.chips.filter(c => c.bonus).reduce((s, c) => s + (c.n != null ? c.n : 1), 0);

@@ -7,6 +7,7 @@ import { HSTATUS } from './labels.js';
 import { ICON_GROUPS, icon } from './icons.js';
 import { activeHabits, habitList, stripHabit } from './queries.js';
 import { DEFAULT_ICON } from './chip-cards.js';
+import { coinEl, flameEl } from './marks.js';
 
 const FIRST = ['brain', 'run', 'book', 'music', 'shoe', 'bed', 'dental'];
 const svg = (name, cls) => { const s = h('span'); s.innerHTML = icon(name, cls); return s.firstChild; };
@@ -60,7 +61,7 @@ function head(st, title, key, redraw) {
 /** Лесенка: столбик = сколько раз за день; серые жетоны — что было, золотые — что добавил этот раз. */
 function ladder(st, v, edit, redraw) {
   const base = n => [...Array.from({ length: n - 1 }, () => svg(st.icon, 'g')), svg(st.icon)];
-  const stack = i => { const p = i ? v[i - 1] : 0; return [...Array.from({ length: p }, () => svg('coin', 'g')), ...Array.from({ length: v[i] - p }, () => svg('coin'))]; };
+  const stack = i => { const p = i ? v[i - 1] : 0; return [...Array.from({ length: p }, () => coinEl(false, 'g')), ...Array.from({ length: v[i] - p }, () => coinEl(true))]; };
   const set = L => { st.lad = L; if (L[L.length - 1] >= 1) st.lWarn = false; redraw(); };   // ноль можно, пока настраиваете; проверка — при «Сохранить»
   const cols = [];
   for (let i = 0; i < 5; i++) {
@@ -107,10 +108,10 @@ function blocks(st, redraw) {
   if (st.count === 'fix') {
     out.push(h('div', { class: 'cd ed' }, head(st, 'За исправление', 'fix', redraw),
       h('p', { class: 'lb', style: 'margin-bottom:4px' }, 'Утром ' + gx('у него', 'у неё') + ' потенциально жетонов'),
-      h('div', { class: 'cr' }, Array.from({ length: 5 }, (_, k) => h('button', { type: 'button', class: 'cnb', 'aria-label': (k + 1) + ' ж.', onclick: () => { st.start = k + 1; redraw(); } }, svg('coin', k < st.start ? 'cn' : 'ash'))),
+      h('div', { class: 'cr' }, Array.from({ length: 5 }, (_, k) => h('button', { type: 'button', class: 'cnb', 'aria-label': (k + 1) + ' ж.', onclick: () => { st.start = k + 1; redraw(); } }, coinEl(k < st.start))),
         h('button', { type: 'button', class: 'sw', role: 'switch', 'aria-checked': String(st.motiv), onclick: () => { st.motiv = !st.motiv; redraw(); } }, h('span', {}, 'Мотивация'), h('span', { class: 'tg' + (st.motiv ? ' on' : '') }))),
       h('p', { class: 'lb', style: 'margin:12px 0 6px' }, st.motiv ? 'Все жетоны гаснут за' : 'Один жетон гаснет за'),
-      h('div', { class: 'row5' }, Array.from({ length: 5 }, (_, k) => h('button', { type: 'button', class: 'fb' + (k + 1 === st.per ? ' pk' : ''), 'aria-label': (k + 1) + ' промахов', onclick: () => { st.per = k + 1; redraw(); } }, svg('flame', 'fl'), h('b', {}, k + 1))))));
+      h('div', { class: 'row5' }, Array.from({ length: 5 }, (_, k) => h('button', { type: 'button', class: 'fb' + (k + 1 === st.per ? ' pk' : ''), 'aria-label': (k + 1) + ' промахов', onclick: () => { st.per = k + 1; redraw(); } }, flameEl(false), h('b', {}, k + 1))))));
   }
   return out;
 }

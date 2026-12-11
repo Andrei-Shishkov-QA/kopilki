@@ -1,4 +1,5 @@
 // Вкладка «Ещё»: цвета и вид, демо, резервные копии.
+import { marksPanel } from './marks.js';
 import { APP_VERSION, kid, PALETTES, S, add, applyPalette, currentPalette, events, go, state, store, user, who } from './core.js';
 import { versionPanel } from './channel.js';
 import { demoPanel } from './docs.js';
@@ -86,6 +87,7 @@ export function backupView() {
         render();
       } }, h('span', { class: 'dots' }, dots.map(c => h('i', { style: 'background:' + c }))), name))),
       jarStylePicker(),
+      marksPanel(),
       h('p', { class: 'small muted' }, 'Выбор запоминается на всех ваших телефонах. Тёмная тема включается сама вместе с тёмной темой телефона.')),
     h('section', { class: 'panel' },
       h('h2', {}, 'Резервная копия'),
