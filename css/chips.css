@@ -111,3 +111,4 @@
 /* «Не по расписанию» */
 .chipsheet .sec { font-size: 12px; color: var(--muted); margin: 4px 2px -4px; }
 .chipsheet .grey { opacity: 0.55; }
+.chipsheet .cd.ed.err { border: 2px solid var(--bad); }

@@ -61,7 +61,7 @@ function head(st, title, key, redraw) {
 function ladder(st, v, edit, redraw) {
   const base = n => [...Array.from({ length: n - 1 }, () => svg(st.icon, 'g')), svg(st.icon)];
   const stack = i => { const p = i ? v[i - 1] : 0; return [...Array.from({ length: p }, () => svg('coin', 'g')), ...Array.from({ length: v[i] - p }, () => svg('coin'))]; };
-  const set = L => { if (L[L.length - 1] < 1) st.lWarn = true; else { st.lad = L; st.lWarn = false; } redraw(); };
+  const set = L => { st.lad = L; if (L[L.length - 1] >= 1) st.lWarn = false; redraw(); };   // ноль можно, пока настраиваете; проверка — при «Сохранить»
   const cols = [];
   for (let i = 0; i < 5; i++) {
     if (i < v.length) {
@@ -101,8 +101,8 @@ function blocks(st, redraw) {
       ladder(st, Array.from({ length: Math.min(5, st.simpleN) }, (_, i) => i + 1), false, redraw)));
   }
   if (st.count === 'fine') {
-    out.push(h('div', { class: 'cd ed' }, head(st, 'Тонкая настройка', 'fine', redraw), ladder(st, st.lad, true, redraw),
-      st.lWarn ? h('p', { class: 'warnl' }, 'Хотя бы один жетон должен остаться') : null));
+    out.push(h('div', { class: 'cd ed' + (st.lWarn ? ' err' : ''), id: 'fine-block' }, head(st, 'Тонкая настройка', 'fine', redraw), ladder(st, st.lad, true, redraw),
+      st.lWarn ? h('p', { class: 'warnl' }, 'Ноль не должен оставаться: хотя бы за один раз нужен жетон.') : null));
   }
   if (st.count === 'fix') {
     out.push(h('div', { class: 'cd ed' }, head(st, 'За исправление', 'fix', redraw),
@@ -139,6 +139,11 @@ export function habitEditor(hb) {
         h('button', { class: 'yes', type: 'button', onclick: () => {
           const n = name.value.trim();
           if (!n) { name.focus(); return; }
+          if (st.count === 'fine' && st.lad[st.lad.length - 1] < 1) {   // за день 0 жетонов — не сохраняем
+            st.lWarn = true; redraw();
+            const b = box.querySelector('#fine-block'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            return;
+          }
           const actives = activeHabits().filter(x => x.id !== cur.id).length;
           if (status === 'active' && actives >= 5) { err.textContent = 'Уже 5 активных заданий. Сначала выпустите или отложите одно.'; err.hidden = false; return; }
           const habit = { ...stripHabit(cur), id: cur.id, name: n, status, kind: cur.kind || 'normal', weight: cur.weight || 1, ...toHabit(st, cur) };
