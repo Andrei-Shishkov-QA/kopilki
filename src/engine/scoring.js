@@ -40,3 +40,15 @@ export function fixEarned(h, misses) {
   if (motiv) return misses < per ? start : 0;
   return Math.max(0, start - Math.floor(misses / per));
 }
+
+/**
+ * Дни задания (этап 4): days — 7 флагов Пн…Вс. Нет поля — по старому weekdaysOnly (пн–пт) или все дни.
+ * В свои дни задание наверху окна фишек; в другие — «Не по расписанию», но записать можно (начисление фактическое).
+ */
+export function daysOf(h) {
+  if (h && Array.isArray(h.days) && h.days.length === 7 && h.days.some(Boolean)) return h.days.map(x => (x ? 1 : 0));
+  return h && h.weekdaysOnly ? [1, 1, 1, 1, 1, 0, 0] : [1, 1, 1, 1, 1, 1, 1];
+}
+export function onDay(h, day) { return !!daysOf(h)[(new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7]; }
+/** Сколько своих дней в неделе. */
+export function daysCount(h) { return daysOf(h).reduce((s, x) => s + x, 0); }

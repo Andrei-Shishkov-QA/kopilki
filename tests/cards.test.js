@@ -88,5 +88,28 @@ test('За исправление: без мотивации жетоны гас
   assert.strictEqual(K.dayHabitResults(s, '2026-11-20').find(r => r.habitId === 'eh' && r.day === D).n, 1);
 });
 
+// ---------------------------------------------------------------- этап 4: дни задания
+test('Дни задания: свои дни, старое «пн–пт», хотя бы один день', () => {
+  assert.deepStrictEqual(K.daysOf({}), [1, 1, 1, 1, 1, 1, 1]);
+  assert.deepStrictEqual(K.daysOf({ weekdaysOnly: true }), [1, 1, 1, 1, 1, 0, 0]);
+  assert.deepStrictEqual(K.daysOf({ days: [0, 0, 0, 0, 0, 0, 0] }), [1, 1, 1, 1, 1, 1, 1]);   // пустой выбор не ломает
+  const pool = { days: [1, 0, 1, 0, 1, 0, 0] };
+  assert.deepStrictEqual(['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-22'].map(d => K.onDay(pool, d)), [true, false, true, false]);
+  assert.strictEqual(K.daysCount(pool), 3);
+});
+
+test('Не его день: «за исправление» само не начисляется, ручной итог и выполнения — по факту', () => {
+  const list = [...base(), hab('eh', { mode: 'day', count: 'fix', start: 2, per: 5, motiv: false, days: [1, 1, 1, 1, 1, 0, 0] }),
+    hab('pool', { mode: 'times', count: 'simple', price: 1, dailyMax: 1, days: [1, 0, 1, 0, 1, 0, 0] })];
+  const s0 = K.replay(list);
+  const r = K.dayHabitResults(s0, '2026-11-23').filter(x => x.habitId === 'eh').map(x => x.day);
+  assert.ok(r.includes('2026-11-20') && !r.includes('2026-11-21') && !r.includes('2026-11-22'), r.join(','));
+  const sat = ev('chip', '2026-11-21T20:00:00+04:00', { habitId: 'eh', n: 1, evening: true, day: '2026-11-21' });
+  const tue = ev('chip', '2026-11-17T18:00:00+04:00', { habitId: 'pool', n: 1 });
+  const s = K.replay([...list, sat, tue]);
+  assert.strictEqual(K.dayHabitResults(s, '2026-11-23').find(x => x.habitId === 'eh' && x.day === '2026-11-21').n, 1);
+  assert.strictEqual(K.weekChipSummary(s, null, '2026-11-17').regular - K.weekChipSummary(s0, null, '2026-11-17').regular, 1);
+});
+
 console.log(results.join('\n'));
 console.log('\n' + results.filter(r => r.startsWith('✓')).length + ' из ' + results.length + ' проверок карточек и способов счёта пройдено');

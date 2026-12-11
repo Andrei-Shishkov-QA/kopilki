@@ -1,6 +1,6 @@
 // Настройка задания — по утверждённому дизайну docs/design/zadaniya-2.html (раздел 1):
 // иконка задания, «Когда даём жетон» и три способа счёта (1 выполнение — 1 жетон / тонкая настройка / за исправление).
-// Блок «Дни» — этап 4. Расчёты — src/engine/scoring.js.
+// и «Дни» (этап 4). Расчёты — src/engine/scoring.js.
 import { K, add, canRestructure, gx, kid } from './core.js';
 import { choice, h, setKids, sheet, toast } from './dom.js';
 import { HSTATUS } from './labels.js';
@@ -27,7 +27,8 @@ function fromHabit(hb) {
   const count = K.countOf(hb), price = hb.price || 1, times = K.taskTimes(hb);
   const fp = K.fixParams(hb);
   const st = { icon: hb.icon || DEFAULT_ICON, iOpen: false, info: {}, count, simpleN: Math.max(1, times || 1), lad: K.ladderOf(hb), lWarn: false,
-    start: Math.min(5, fp.start), per: Math.min(5, fp.per), motiv: fp.motiv, touchedN: false };
+    start: Math.min(5, fp.start), per: Math.min(5, fp.per), motiv: fp.motiv, touchedN: false,
+    days: K.daysOf(hb), dOpen: false, dWarn: false };
   if (count === 'simple' && price > 1) {   // «2 фишки за раз» → лесенка 2, 4, …
     st.count = 'fine';
     st.lad = Array.from({ length: Math.min(5, times || 1) }, (_, i) => Math.min(5, price * (i + 1)));
@@ -37,7 +38,8 @@ function fromHabit(hb) {
 
 /** Поля привычки по состоянию редактора. Старые поля тоже заполняются — старая версия посчитает похоже. */
 function toHabit(st, cur) {
-  const out = { icon: st.icon, count: st.count };
+  const days = st.days.slice(), wdOnly = days.join('') === '1111100';
+  const out = { icon: st.icon, count: st.count, days, weekdaysOnly: wdOnly };   // weekdaysOnly — для старой версии
   if (st.count === 'simple') {
     const keepWeekly = !st.touchedN && !cur.dailyMax && cur.weeklyMax;
     Object.assign(out, { mode: 'times', price: 1, dailyMax: keepWeekly ? 0 : st.simpleN, weeklyMax: cur.weeklyMax || 0 });
@@ -81,6 +83,13 @@ function blocks(st, redraw) {
   const out = [h('div', { class: 'cd ed' }, head(st, 'Иконка задания'), h('div', { class: 'ico7' }, FIRST.map(iconBtn)),
     st.iOpen ? groups.map(g => [h('p', { class: 'gl' }, g[0]), h('div', { class: 'ico7' }, g[1].map(iconBtn))]) : null,
     h('div', { class: 'eft' }, h('button', { type: 'button', class: 'cb', 'aria-label': st.iOpen ? 'Свернуть иконки' : 'Все иконки', onclick: () => { st.iOpen = !st.iOpen; redraw(); } }, svg(st.iOpen ? 'chevron-up' : 'dots'))))];
+  const all = st.days.every(Boolean);
+  out.push(h('div', { class: 'cd ed' }, head(st, 'Дни'),
+    h('p', { class: 'txt' }, all ? 'Задание можно выполнять в любой день' : 'Задание по дням: ' + K.DAY_NAMES.filter((d, i) => st.days[i]).join(', ')),
+    st.dOpen ? h('div', { class: 'edays' }, K.DAY_NAMES.map((d, i) => h('button', { type: 'button', class: st.days[i] ? 'dsel' : '', 'aria-pressed': String(!!st.days[i]),
+      onclick: () => { if (st.days[i] && st.days.filter(Boolean).length === 1) st.dWarn = true; else { st.days[i] = st.days[i] ? 0 : 1; st.dWarn = false; } redraw(); } }, d))) : null,
+    st.dOpen && st.dWarn ? h('p', { class: 'warnl' }, 'Хотя бы один день должен остаться') : null,
+    h('div', { class: 'eft' }, h('button', { type: 'button', class: 'cb', 'aria-label': 'Выбрать дни', 'aria-expanded': String(st.dOpen), onclick: () => { st.dOpen = !st.dOpen; redraw(); } }, svg(st.dOpen ? 'chevron-up' : 'calendar')))));
   out.push(h('div', { class: 'cd ed' }, head(st, 'Когда даём жетон'),
     [['simple', '1 выполнение — 1 жетон'], ['fine', 'Тонкая настройка'], ['fix', 'За исправление']].map(o =>
       h('button', { type: 'button', class: 'pr' + (st.count === o[0] ? ' on' : ''), 'aria-pressed': String(st.count === o[0]), onclick: () => { st.count = o[0]; redraw(); } }, o[1]))));

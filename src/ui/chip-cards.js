@@ -31,6 +31,7 @@ export function undoLine(c, key) {
  */
 export function taskCard(c, hb) {
   const d = K.dayCard(state, hb, c.sel);
+  const offDay = !K.onDay(hb, c.sel), pre = offDay ? 'Сегодня не день этого задания. Всё равно записать? ' : '';   // «Не по расписанию»
   const ui = c.ui, ask = ui.ask && ui.ask.id === hb.id ? ui.ask : null;
   const setAsk = (what, q) => { ui.ask = { id: hb.id, what, q }; c.draw(); };
   const row = h('div', { class: 'trow' + (d.kind !== 'fix' && d.icons > 6 ? ' many' : '') });
@@ -38,12 +39,12 @@ export function taskCard(c, hb) {
     // огоньки: промах — огонёк бледнеет; погас последний — гаснет жетон, огоньки загораются снова
     row.append(h('span', { class: 'fls', 'aria-label': 'Огоньков ' + (d.per - d.dimmed) + ' из ' + d.per }, Array.from({ length: d.per }, (_, k) => svg('flame', 'fl' + (k < d.dimmed ? ' dim' : '')))),
       h('span', { style: 'flex:1' }),
-      h('button', { type: 'button', disabled: d.out ? true : null, onclick: () => setAsk('miss', 'Был промах?') }, 'Промах'));
+      h('button', { type: 'button', disabled: d.out ? true : null, onclick: () => setAsk('miss', pre + 'Был промах?') }, 'Промах'));
   } else {
     for (let k = 0; k < d.icons; k++) {
       row.append(h('button', { type: 'button', class: 'ib', 'aria-label': k < d.done ? 'Выполнено' : 'Не выполнено',
         onclick: () => {
-          if (k === d.done) setAsk('next', gx('Сделал ', 'Сделала ') + lower(hb.ask || hb.name) + '?');
+          if (k === d.done) setAsk('next', pre + gx('Сделал ', 'Сделала ') + lower(hb.ask || hb.name) + '?');
           else if (k === d.done - 1) setAsk('undo', 'Убрать последний раз?');
         } }, svg(taskIcon(hb), 'tic' + (k < d.done ? '' : ' off'))));
     }
@@ -52,7 +53,7 @@ export function taskCard(c, hb) {
     ? h('button', { type: 'button', class: 'potb', 'aria-label': 'Итог дня вручную', onclick: () => setAsk('manual', 'Итог дня вручную — сколько жетонов?') }, coins(d.tokens, d.earned))
     : coins(d.tokens, d.earned);
   return h('div', { class: 'cd hc' },
-    h('div', {}, h('div', { class: 'hd' }, h('span', { class: 'nm cut' }, hb.name), pot), row),
+    h('div', { class: offDay && !d.history.length ? 'grey' : '' }, h('div', { class: 'hd' }, h('span', { class: 'nm cut' }, hb.name), pot), row),
     ask ? confirm(c, hb, d, ask) : null,
     undoLine(c, hb.id),
     history(c, hb, d),

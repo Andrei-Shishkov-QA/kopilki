@@ -1,7 +1,7 @@
 // Бюджет недели: расчёт и 5 видов показа.
 import { K, add, state } from './core.js';
 import { choice, dram, fmt, h } from './dom.js';
-import { timesLabel } from './labels.js';
+import { daysText, timesLabel } from './labels.js';
 import { activeHabits } from './queries.js';
 import { render } from './render.js';
 
@@ -11,9 +11,10 @@ export function budget() {
   const cfg = state.config;
   const rows = activeHabits().map(hb => {
     let max, how;
-    if (hb.mode === 'day') { const nd = hb.weekdaysOnly ? 5 : 7; max = (hb.dayPrice || 2) * nd; how = (hb.dayPrice || 2) + ' ф. × ' + nd + ' дней' + (hb.weekdaysOnly ? ' (пн–пт)' : ''); }
+    const nd = K.daysCount(hb), dn = nd === 7 ? '' : ' (' + daysText(hb) + ')';   // бюджет — по своим дням задания
+    if (K.countOf(hb) === 'fix') { const st = K.fixParams(hb).start; max = st * nd; how = st + ' ф. × ' + nd + ' дн.' + dn; }
     else if (hb.weeklyMax) { max = hb.weeklyMax; how = timesLabel(hb); }
-    else if (hb.dailyMax) { max = hb.dailyMax * 7; how = timesLabel(hb) + ' × 7 дней'; }
+    else if (hb.dailyMax) { max = hb.dailyMax * nd; how = timesLabel(hb) + ' × ' + nd + ' дн.' + dn; }
     else { max = null; how = 'без лимита'; }
     return { name: hb.name, max, how };
   });

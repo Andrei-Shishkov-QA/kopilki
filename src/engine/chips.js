@@ -1,6 +1,6 @@
 // Движок: фишки недели — лимиты, дневные привычки с солнышками, предупреждения.
 import { addDays, dayKey } from './config.js';
-import { countOf, fineStep, fixEarned } from './scoring.js';
+import { countOf, fineStep, fixEarned, onDay } from './scoring.js';
 
 /**
  * Итоги дневных привычек за прошедшие дни недели: с первого дня недели до дня before (не включая).
@@ -14,10 +14,10 @@ export function dayHabitResults(state, before) {
     if (!h || h.mode !== 'day' || h.status !== 'active' || !h.activeSince) continue;
     let d = start && start > h.activeSince ? start : h.activeSince;
     for (let i = 0; d < before && i < 62; i++, d = addDays(d, 1)) {
-      if (h.weekdaysOnly) { const wd = new Date(d + 'T12:00:00Z').getUTCDay(); if (wd === 0 || wd === 6) continue; }   // только школьные дни
       const key = h.id + '|' + d;
       const misses = state.dayMisses[key] || 0;
       const manual = state.dayManual[key];
+      if (!onDay(h, d) && manual == null) continue;   // не его день: сам собой итог не начисляется, ручной — да
       const auto = fixEarned(h, misses);   // «за исправление» (старые солнышки — с мотивацией)
       out.push({ habitId: h.id, day: d, misses, n: manual != null ? manual : auto, auto: manual == null });
     }

@@ -99,7 +99,10 @@ function openChipSheet() {
       setKids(body,
         top,
         past() ? h('div', { class: 'ban' }, 'Записываете за ' + K.DAY_ACC[K.weekdayNo(sel)]) : null,
-        habits.length ? habits.map(hb => taskCard(ctx, hb)) : h('p', { class: 'small muted' }, 'Нет активных заданий. Добавьте их во вкладке «Привычки».'),
+        habits.length ? null : h('p', { class: 'small muted' }, 'Нет активных заданий. Добавьте их во вкладке «Привычки».'),
+        habits.filter(hb => K.onDay(hb, sel)).map(hb => taskCard(ctx, hb)),
+        habits.some(hb => !K.onDay(hb, sel)) ? h('p', { class: 'sec' }, 'Не по расписанию') : null,
+        habits.filter(hb => !K.onDay(hb, sel)).map(hb => taskCard(ctx, hb)),
         bonus(),
         h('button', { type: 'button', class: 'ghost done', onclick: close }, 'Готово'));
       box.scrollTop = keepScroll;

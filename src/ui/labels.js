@@ -73,13 +73,18 @@ export const TEMPLATE = [
   'Особые договорённости:',
 ];
 
+const DN = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+/** Дни задания словами: «пн, ср, пт»; все дни — пусто. */
+export function daysText(hb) { const d = K.daysOf(hb); return d.every(Boolean) ? '' : DN.filter((x, i) => d[i]).join(', '); }
+const days = hb => (daysText(hb) ? ' · ' + daysText(hb) : '');
+
 export function timesLabel(hb) {
   const c = K.countOf(hb);
-  if (c === 'fix') { const f = K.fixParams(hb); return 'за исправление · ' + f.start + ' ж. · огоньков ' + f.per + (f.motiv ? ' · мотивация' : '') + (hb.weekdaysOnly ? ' · пн–пт' : ''); }
-  if (c === 'fine') { const l = K.ladderOf(hb); return 'тонкая настройка · до ' + l.length + ' раз · до ' + l[l.length - 1] + ' ж. в день'; }
+  if (c === 'fix') { const f = K.fixParams(hb); return 'за исправление · ' + f.start + ' ж. · огоньков ' + f.per + (f.motiv ? ' · мотивация' : '') + days(hb); }
+  if (c === 'fine') { const l = K.ladderOf(hb); return 'тонкая настройка · до ' + l.length + ' раз · до ' + l[l.length - 1] + ' ж. в день' + days(hb); }
   const price = hb.price || 1;
   const parts = [price > 1 ? price + ' ф. за раз' : '1 ф. за раз'];
   if (hb.weeklyMax) parts.push('до ' + Math.round(hb.weeklyMax / price) + ' раз в неделю');
   else if (hb.dailyMax) parts.push('до ' + Math.round(hb.dailyMax / price) + ' в день');
-  return parts.join(' · ');
+  return parts.join(' · ') + days(hb);
 }
