@@ -63,7 +63,7 @@ export function setupView() {
     const coinStep = int(d.step) || coinList[coinList.length - 1];
     const balances = {};
     for (const k of Object.keys(d.bal)) if (int(d.bal[k])) balances[k] = int(d.bal[k]);
-    const config = { weeklyBase: int(d.base), chipPrice: int(d.chip), coinList, coinStep,
+    const config = { weeklyBase: int(d.base), chipPrice: int(d.chip), coinList, coinStep, weeklyBonusChipLimit: null,   // бонусы — без лимита
       family: { child: { name: c.name, gen: c.gen.trim(), dat: c.dat.trim(), ins: c.ins.trim(), girl: !!c.girl }, people, currency: d.currency } };
     if (add('setup', { balances, config, habits: [] })) { d = null; toast('Готово! Выберите, кто вы.'); render(); }
   }

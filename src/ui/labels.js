@@ -49,6 +49,7 @@ export function configText(p) {
     if (k === 'palette') return 'цвета: ' + v;
     if (k === 'holidayNow') return v ? 'каникулы включены' : 'каникулы выключены';
     if (k === 'holidays') return 'периоды каникул: ' + (v.length ? v.map(x => x.from.slice(5) + '…' + x.to.slice(5)).join(', ') : 'нет');
+    if (k === 'weeklyBonusChipLimit' && v == null) return 'бонусных: без лимита';
     if (typeof v === 'number') return (CFGNAME[k] || k) + ' ' + v;
     return CFGNAME[k] || k;
   }).join(', ');

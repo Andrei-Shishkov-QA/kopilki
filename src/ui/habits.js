@@ -37,7 +37,7 @@ export function habitsView() {
     h('div', { class: 'kv' }, h('span', {}, 'Максимум за неделю'), h('b', { class: 'num' }, (bu.unlimited ? 'больше ' : '') + bu.total + ' из ' + cfg.weeklyChipLimit + ' фишек')),
     h('div', { class: 'meter' }, h('div', { style: 'width:' + Math.min(100, 100 * bu.total / Math.max(1, cfg.weeklyChipLimit)) + '%' })),
     h('p', { class: 'small' }, diff > 0 ? 'Сверх максимума можно набрать ' + diff + ' ' + plural(diff, 'фишку', 'фишки', 'фишек') + ' — каждая за полцены, сразу в банк.' : diff < 0 ? 'Свободно ещё ' + (-diff) + ' ' + plural(-diff, 'фишка', 'фишки', 'фишек') + ' — можно добавить привычку или поднять цену.' : 'Ровно в бюджет.'),
-    h('p', { class: 'small muted num' }, 'Привычки ' + bu.habitsMax + ' + бонусные ' + cfg.weeklyBonusChipLimit + ' · это до ' + dram(Math.min(bu.total, cfg.weeklyChipLimit) * cfg.chipPrice) + ' в неделю'));
+    h('p', { class: 'small muted num' }, 'Привычки ' + bu.habitsMax + (K.bonusLimit(cfg) === Infinity ? ' + бонусы без лимита' : ' + бонусные ' + cfg.weeklyBonusChipLimit) + ' · это до ' + dram(Math.min(bu.total, cfg.weeklyChipLimit) * cfg.chipPrice) + ' в неделю'));
   const act = group('active');
   return h('main', { class: 'wrap' },
     h('div', { class: 'row' }, h('button', { class: 'primary', type: 'button', onclick: () => habitEditor(null) }, '+ Новая привычка')),

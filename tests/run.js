@@ -25,3 +25,4 @@ await import('./pwa.test.js');
 await import('./family.test.js');
 await import('./backdate.test.js');
 await import('./cards.test.js');
+await import('./bonus.test.js');

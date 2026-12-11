@@ -6,7 +6,7 @@ export const DEFAULT_CONFIG = {
   weeklyBase: 600,                 // база в неделю
   chipPrice: 10,                   // цена фишки
   weeklyChipLimit: 30,             // всего фишек в неделю, вместе с бонусными
-  weeklyBonusChipLimit: 3,         // бонусных фишек в неделю
+  weeklyBonusChipLimit: 3,         // бонусных фишек в неделю; null (пусто в настройках) — без лимита
   proportion: { bank: 20, goals: 25, others: 5, wallet: 50 }, // %
   holidayWalletPct: 20,            // доля кошелька на каникулах
   walletCap: 1000,                 // потолок кошелька
@@ -35,6 +35,9 @@ export const FUTURE_GOAL = { id: 'future', name: 'Будущая цель', pric
 // ---------------------------------------------------------------- утилиты
 
 export function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+/** Лимит бонусных фишек в неделю: null — без лимита (Infinity). */
+export function bonusLimit(cfg) { const v = cfg && cfg.weeklyBonusChipLimit; return v == null || v === '' ? Infinity : Math.max(0, Number(v) || 0); }
 
 export function deepMerge(base, patch) {
   const out = clone(base);

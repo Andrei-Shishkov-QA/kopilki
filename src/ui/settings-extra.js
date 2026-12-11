@@ -59,7 +59,7 @@ export function rulesView() {
   const text = [
     'Фишки:',
     '- Фишка — за то, что ' + kid() + gx(' начал', ' начала') + ' дело **' + gx('сам', 'сама') + ', без напоминания**. Напомнили — дело делается, но без фишки.',
-    '- Одна фишка = ' + state.config.chipPrice + ' ' + cur() + '. Полностью оплачиваются до ' + state.config.weeklyChipLimit + ' в неделю, из них бонусных — до ' + state.config.weeklyBonusChipLimit + '.',
+    '- Одна фишка = ' + state.config.chipPrice + ' ' + cur() + '. Полностью оплачиваются до ' + state.config.weeklyChipLimit + ' в неделю' + (K.bonusLimit(state.config) === Infinity ? '; бонусы — без лимита, тоже входят в счёт.' : ', из них бонусных — до ' + state.config.weeklyBonusChipLimit + '.'),
     '- **Максимум недели!** Каждая фишка сверх ' + state.config.weeklyChipLimit + ' — за полцены (' + (state.config.chipPrice / 2) + ' ' + cur() + '), сразу в банк.',
     '- Жетон даём в руку сразу. В субботу платим по жетонам: потерянный не восполняется.',
     '- Дневные привычки: весь день наблюдаем, за прокол гасим солнышко, вечером записываем итог.',

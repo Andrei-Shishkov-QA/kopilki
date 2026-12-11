@@ -18,7 +18,7 @@ export function chipSheet() {
 
 function openChipSheet() {
   let sel = dayNow();          // за какой день записываем (этап «Задним числом»)
-  const ui = { ask: null, open: {}, recent: null, bonus: false, why: '' };
+  const ui = { ask: null, open: {}, recent: null, bonus: false, why: '', bn: 1 };
   sheet((box, close) => {
     const body = h('div', { class: 'wr' });
     const past = () => sel !== dayNow();
@@ -66,33 +66,56 @@ function openChipSheet() {
           K.DAY_NAMES[i], x.today ? h('small', {}, 'сегодня') : null);
       }));
     }
+    // бонус (этап 5): 1–10 жетонов, «За что» обязательно, сколько угодно раз
     function bonus() {
       const open = ui.bonus;
-      let why = null, warn = [];
+      let body = null;
       if (open) {
-        why = h('input', { id: 'bonus-reason', class: 'why', type: 'text', placeholder: 'За что', 'aria-label': 'За что бонус', value: ui.why });
-        why.addEventListener('input', () => { ui.why = why.value; why.style.borderColor = ''; });
-        warn = K.checkChip(state, { bonus: true, n: 1, at: S.localIso() });
-      }
-      return h('div', { class: 'cd' },
-        h('button', { type: 'button', class: 'bf', 'aria-expanded': String(open), onclick: () => { ui.bonus = !open; draw(); } }, giftIcon(), h('span', {}, 'Бонус')),
-        open ? h('div', { class: 'cf' },
+        const why = h('input', { id: 'bonus-reason', class: 'why', type: 'text', placeholder: 'За что', 'aria-label': 'За что бонус', value: ui.why });
+        why.addEventListener('input', () => { ui.why = why.value; why.classList.remove('bad'); });
+        const warn = K.checkChip(state, { bonus: true, n: ui.bn, at: S.localIso() });
+        const rows = ui.bn >= 5 ? 2 : 1;
+        body = h('div', { class: 'cf' },
+          Array.from({ length: rows }, (_, r) => h('div', { class: 'bslots' }, Array.from({ length: 5 }, (_, j) => {
+            const k = r * 5 + j + 1;
+            return h('button', { type: 'button', 'aria-label': k + ' ж.', 'aria-pressed': String(k === ui.bn), onclick: () => { ui.bn = k; draw(); } }, coinSvg(k <= ui.bn));
+          }))),
           warn.length ? h('div', { class: 'warnbox small' }, warn.map(w => h('p', {}, w))) : null,
           why,
           h('div', { class: 'bt' },
             h('button', { type: 'button', onclick: () => { ui.bonus = false; draw(); } }, 'Нет'),
             h('button', { type: 'button', class: 'yes', onclick: () => {
-              ui.bonus = false;
-              act('chip', { bonus: true, n: 1, reason: ui.why.trim() }, 'b', 'Бонус: +1. Дайте жетон.', 'Бонус записан');
-              ui.why = '';
-            } }, 'Дать'))) : null,
-        undoLine(ctx, 'b'),
-        h('div', { style: 'height:8px' }));
+              const r = ui.why.trim();
+              if (!r) { why.classList.add('bad'); why.focus(); return; }
+              const n = ui.bn;
+              ui.bonus = false; ui.why = ''; ui.bn = 1;
+              act('chip', { bonus: true, n, reason: r }, 'b', 'Бонус: +' + n + ' ж. Дайте ' + (n > 1 ? 'жетоны.' : 'жетон.'), 'Бонус записан');
+            } }, 'Дать')));
+      }
+      return h('div', { class: 'cd' },
+        h('button', { type: 'button', class: 'bf', 'aria-expanded': String(open), onclick: () => { ui.bonus = !open; ui.ask = null; draw(); } }, giftIcon('gift'), h('span', {}, 'Бонус')),
+        body, undoLine(ctx, 'b'), h('div', { style: 'height:8px' }));
+    }
+    // выданные бонусы недели — карточки над кнопкой
+    function bonusCards() {
+      const list = state.week.chips.filter(c => c.bonus);
+      return list.map((e, k) => {
+        const key = 'b:' + e.id, op = !!ui.open[key], n = e.n != null ? e.n : 1, why = e.reason || 'Бонус';
+        return h('div', { class: 'cd hc' },
+          h('div', { class: 'hd' }, h('span', { class: 'nm cut' }, op ? 'Бонус' : why)),
+          op ? h('p', { class: 'full' }, why) : null,
+          h('div', { class: 'trow' }, h('span', { class: 'bi' }, giftIcon('gift'), K.DAY_NAMES[K.weekdayNo(e.at.slice(0, 10))] + ', ' + e.at.slice(11, 16)),
+            h('div', { class: 'cg', 'aria-label': n + ' ж.' }, Array.from({ length: n }, () => coinSvg(true)))),
+          op && k === list.length - 1 ? h('div', { class: 'he', style: 'justify-content:flex-end' },
+            h('button', { type: 'button', class: 'lk', onclick: () => act('void', { target: e.id, reason: 'бонус стёрт' }, 'b', 'Бонус стёрт') }, 'стереть')) : null,
+          h('div', { class: 'ft' }, h('button', { type: 'button', class: 'hb', 'aria-label': op ? 'Свернуть' : 'Развернуть', 'aria-expanded': String(op),
+            onclick: () => { ui.open[key] = !op; draw(); } }, giftIcon(op ? 'chevron-up' : 'chevron-down'))));
+      });
     }
     function draw() {
       const c = weekSum();
       const top = h('div', { class: 'cd head' },
-        h('div', { class: 'hd' }, h('span', { class: 'nm' }, 'Фишки'), h('span', { class: 'sub num' }, 'неделя: ' + c.payable + ' из ' + state.config.weeklyChipLimit)),
+        h('div', { class: 'hd' }, h('span', { class: 'nm' }, 'Фишки'), h('span', { class: 'sub num' }, 'неделя: ' + c.payable + ' из ' + state.config.weeklyChipLimit + (bonusSum() ? ' · из них бонус ' + bonusSum() : ''))),
         days());
       const habits = activeHabits();
       const keepScroll = box.scrollTop;
@@ -103,6 +126,7 @@ function openChipSheet() {
         habits.filter(hb => K.onDay(hb, sel)).map(hb => taskCard(ctx, hb)),
         habits.some(hb => !K.onDay(hb, sel)) ? h('p', { class: 'sec' }, 'Не по расписанию') : null,
         habits.filter(hb => !K.onDay(hb, sel)).map(hb => taskCard(ctx, hb)),
+        bonusCards(),
         bonus(),
         h('button', { type: 'button', class: 'ghost done', onclick: close }, 'Готово'));
       box.scrollTop = keepScroll;
@@ -113,4 +137,6 @@ function openChipSheet() {
   });
 }
 
-function giftIcon() { const s = h('span'); s.innerHTML = icon('gift', 'gift'); return s.firstChild; }
+function giftIcon(name) { const s = h('span'); s.innerHTML = icon(name, name === 'gift' ? 'gift' : ''); return s.firstChild; }
+function coinSvg(on) { const s = h('span'); s.innerHTML = icon('coin', on ? 'cn' : 'ash'); return s.firstChild; }
+const bonusSum = () => state.week.chips.filter(c => c.bonus).reduce((s, c) => s + (c.n != null ? c.n : 1), 0);

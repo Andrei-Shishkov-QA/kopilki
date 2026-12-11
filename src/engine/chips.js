@@ -1,5 +1,5 @@
 // Движок: фишки недели — лимиты, дневные привычки с солнышками, предупреждения.
-import { addDays, dayKey } from './config.js';
+import { addDays, bonusLimit, dayKey } from './config.js';
 import { countOf, fineStep, fixEarned, onDay } from './scoring.js';
 
 /**
@@ -61,7 +61,8 @@ export function weekChipSummary(state, week, today) {
   const dayChips = dayRes.reduce((s, r) => s + r.n, 0);
   recorded += dayChips;
   regular += dayChips;
-  const bonusOk = Math.min(bonus, cfg.weeklyBonusChipLimit);
+  const bLim = bonusLimit(cfg);
+  const bonusOk = Math.min(bonus, bLim);
   const total = Math.min(regular + bonusOk, cfg.weeklyChipLimit);
   return {
     recorded,
@@ -76,7 +77,7 @@ export function weekChipSummary(state, week, today) {
     atMax: total >= cfg.weeklyChipLimit,
     payable: total,
     leftThisWeek: cfg.weeklyChipLimit - total,
-    bonusLeft: cfg.weeklyBonusChipLimit - bonusOk,
+    bonusLeft: bLim === Infinity ? null : bLim - bonusOk,   // null — без лимита
   };
 }
 
@@ -86,7 +87,8 @@ export function checkChip(state, chip) {
   const s = weekChipSummary(state, null, chip.at ? dayKey(chip.at) : null);
   const n = chip.n != null ? chip.n : 1;
   if (s.payable + n > state.config.weeklyChipLimit) warn.push('Максимум недели уже набран (' + state.config.weeklyChipLimit + '). Эта фишка — за полцены, сразу в банк.');
-  if (chip.bonus && s.bonus + n > state.config.weeklyBonusChipLimit) warn.push('Бонусных фишек уже ' + s.bonus + ' из ' + state.config.weeklyBonusChipLimit + '.');
+  const bLim = bonusLimit(state.config);
+  if (chip.bonus && s.bonus + n > bLim) warn.push('Лимит бонусных — ' + bLim + ' в неделю, уже ' + s.bonus + '. Лишние не засчитаются. Убрать лимит: «Настройки → Фишки», поле пустое.');
   if (!chip.bonus) {
     const h = state.habits[chip.habitId];
     if (!h) warn.push('Нет такой привычки.');

@@ -1,6 +1,6 @@
 // Движок «Копилок»: журнал событий → состояние. Только чистые расчёты, без браузера.
 // Работает и в браузере, и в Node (тесты). Все суммы — целые драмы.
-export { DEFAULT_CONFIG, JAR_NAMES, FUTURE_GOAL, weekProportion, splitAmount, coins, coinList, coinsText, isHoliday, bonusPct, daySuns, addDays, dayKey } from './config.js';
+export { DEFAULT_CONFIG, JAR_NAMES, FUTURE_GOAL, weekProportion, splitAmount, coins, coinList, coinsText, isHoliday, bonusPct, daySuns, addDays, dayKey, bonusLimit } from './config.js';
 export { effectiveEvents } from './journal.js';
 export { quotePurchase, bankTotal, bankAvailable, jarTotal, snapshot } from './state.js';
 export { weekChipSummary, checkChip, eveningChips, missesOn, dayHabitResults } from './chips.js';

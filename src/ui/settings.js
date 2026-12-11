@@ -31,10 +31,10 @@ export function settingsView() {
   const sd = settingsDraft || (settingsDraft = { ...base });
   const dirty = () => Object.keys(base).filter(k => String(sd[k]) !== String(base[k])).concat(familyDirty() ? ['family'] : []);
   const inputs = {};
-  const num = (k, label, hint) => {
-    const el = h('input', { id: 's-' + k, type: 'number', inputmode: 'numeric', min: '0', 'aria-label': label, disabled: admin ? null : true });
-    el.value = sd[k];
-    el.addEventListener('input', () => { sd[k] = el.value === '' ? 0 : Math.max(0, Math.round(Number(el.value))); drawCalc(); drawBar(); });
+  const num = (k, label, hint, emptyOk) => {   // emptyOk: пустое поле = null («без лимита»)
+    const el = h('input', { id: 's-' + k, type: 'number', inputmode: 'numeric', min: '0', 'aria-label': label, disabled: admin ? null : true, placeholder: emptyOk ? 'без лимита' : null });
+    el.value = sd[k] == null ? '' : sd[k];
+    el.addEventListener('input', () => { sd[k] = el.value === '' ? (emptyOk ? null : 0) : Math.max(0, Math.round(Number(el.value))); drawCalc(); drawBar(); });
     inputs[k] = el;
     return field(label, el, hint);
   };
@@ -48,7 +48,7 @@ export function settingsView() {
     const sum = p.bank + p.goals + p.others + p.wallet;
     const baseAmt = p.wallet ? Math.round(sd.onHand * 100 / p.wallet / 10) * 10 : 0;
     const split = K.splitAmount(baseAmt, p);
-    const habitsMax = budget().habitsMax + sd.weeklyBonusChipLimit;
+    const habitsMax = budget().habitsMax + (sd.weeklyBonusChipLimit == null ? 0 : sd.weeklyBonusChipLimit);
     const chips = Math.min(habitsMax, sd.weeklyChipLimit);
     const earn = chips * sd.chipPrice;
     const week = baseAmt + earn;
@@ -128,7 +128,7 @@ export function settingsView() {
     familyPanel(admin, () => drawBar()),
     admin ? transferPanel() : null,
     group('Деньги на неделю', 'money', num('onHand', 'На руки в неделю, ' + cur()), calc),
-    group('Фишки', 'chips', h('div', { class: 'grid2' }, num('chipPrice', 'Цена фишки, ' + cur()), num('weeklyChipLimit', 'Лимит в неделю'), num('weeklyBonusChipLimit', 'Бонусных в неделю'))),
+    group('Фишки', 'chips', h('div', { class: 'grid2' }, num('chipPrice', 'Цена фишки, ' + cur()), num('weeklyChipLimit', 'Лимит в неделю'), num('weeklyBonusChipLimit', 'Бонусных в неделю', 'Пусто — без лимита', true))),
     group('Доли копилок, %', 'shares', h('div', { class: 'grid2' }, num('pBank', 'Банк'), num('pGoals', 'Цели'), num('pOthers', 'Для других'), num('pWallet', 'Кошелёк'), num('holiday', 'Кошелёк на каникулах'))),
     group('Остатки копилок', 'balances', h('div', { class: 'grid2' }, num('bBank', 'Банк'), num('bGoals', 'Цели'), num('bOthers', 'Для других'), num('bWallet', 'Кошелёк'))),
     group('Банк', 'bank', h('div', { class: 'grid2' }, num('rate', 'Проценты в месяц, %'), num('icap', 'Проценты с суммы до, ' + cur()), num('lock', 'Взнос лежит, недель'), num('minW', 'Снять от, ' + cur()))),

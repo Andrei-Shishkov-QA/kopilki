@@ -20,7 +20,7 @@ export function budget() {
   });
   const unlimited = rows.some(r => r.max == null);
   const habitsMax = rows.reduce((s, r) => s + (r.max || 0), 0);
-  const total = habitsMax + cfg.weeklyBonusChipLimit;
+  const bl = K.bonusLimit(cfg), total = habitsMax + (bl === Infinity ? 0 : bl);   // бонус без лимита в максимум не входит
   const paid = Math.min(total, cfg.weeklyChipLimit);
   const weekMax = cfg.weeklyBase + paid * cfg.chipPrice;
   const weekLimit = cfg.weeklyBase + cfg.weeklyChipLimit * cfg.chipPrice;
@@ -48,7 +48,7 @@ export function budgetPanel() {
     h('div', { class: 'step total' }, kv('= до ' + dram(week) + ' в неделю', dram(week * 4) + ' за 4 нед.')));
   else if (st === 'table') view = h('div', { class: 'stack' },
     h('div', { class: 'kvs' }, b.rows.map(r => kv(r.name + ' · ' + r.how, r.max == null ? '∞' : r.max)),
-      kv('Бонусные', cfg.weeklyBonusChipLimit), h('div', { class: 'kv' }, h('b', {}, 'Можно заработать фишек'), h('b', {}, (b.unlimited ? 'больше ' : '') + b.total)), kv('Лимит недели', cfg.weeklyChipLimit)),
+      kv('Бонусные', K.bonusLimit(cfg) === Infinity ? 'без лимита' : cfg.weeklyBonusChipLimit), h('div', { class: 'kv' }, h('b', {}, 'Можно заработать фишек'), h('b', {}, (b.unlimited ? 'больше ' : '') + b.total)), kv('Лимит недели', cfg.weeklyChipLimit)),
     h('div', { class: 'kvs' }, kv('Максимум в неделю', dram(week)), kv('За 4 недели (с процентами банка)', dram(b.monthMax + overMoney * 4)), kv('Ваш потолок за 4 недели', dram(b.cap))));
   else if (st === 'cards') view = h('div', { class: 'bcards' },
     [['База', dram(cfg.weeklyBase), 'на руки ' + dram(sp.wallet)], ['Фишки', dram(chipMoney), b.paid + ' × ' + cfg.chipPrice], ['Неделя', dram(week), 'максимум'], ['4 недели', dram(week * 4), 'потолок ' + dram(b.cap)]]
