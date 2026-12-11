@@ -3,6 +3,7 @@ import { backupReminder } from './backup.js';
 import { chipSheet } from './chips.js';
 import { APP_VERSION, add, go, gx, kid, state, who } from './core.js';
 import { confirmBtn, h, sheet, toast, when } from './dom.js';
+import { jarTools } from './jar-tools.js';
 import { jarsBlock } from './jars.js';
 import { withdrawSheet } from './money-sheets.js';
 import { sessionDue, weekSum } from './queries.js';
@@ -21,7 +22,7 @@ export function homeView() {
       open.length ? h('div', { class: 'list' }, open.slice(0, 5).map(n => h('div', { class: 'item tap', onclick: () => noteSheet(n) }, h('div', { class: 'text' }, n.text), h('span', { class: 'small muted' }, '✎'), h('div', { class: 'meta' }, who(n.by) + ' · ' + when(n.at)))))
         : h('p', { class: 'small muted' }, 'Всё, что надо обсудить в субботу: споры, новые правила, подарки.'),
       open.length > 5 ? h('a', { href: '#notes', class: 'small' }, 'Все заметки (' + open.length + ')') : null),
-    h('section', { class: 'panel' }, h('h2', {}, 'Копилки сейчас'), jarsBlock()),
+    h('section', { class: 'panel' }, h('h2', {}, 'Копилки сейчас'), jarsBlock(), jarTools()),
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'ghost', onclick: () => withdrawSheet() }, 'Заявка в банк'),
       h('button', { type: 'button', class: 'ghost', onclick: () => go('kid') }, 'Экран ' + kid('gen'))),

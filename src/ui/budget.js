@@ -32,7 +32,7 @@ export const BUDGET_STYLES = [['ladder', 'Лесенка'], ['table', 'Табл�
 
 export function budgetPanel() {
   const b = budget(), cfg = state.config;
-  const over = b.total > cfg.weeklyChipLimit, overCap = b.monthMax > b.cap, few = b.total < cfg.weeklyChipLimit * 0.5;
+  const over = b.total > cfg.weeklyChipLimit, few = b.total < cfg.weeklyChipLimit * 0.5;
   const st = BUDGET_STYLES.some(x => x[0] === cfg.budgetStyle) ? cfg.budgetStyle : 'ladder';
   const sp = K.splitAmount(cfg.weeklyBase, cfg.proportion);
   const chipMoney = b.paid * cfg.chipPrice;
@@ -60,11 +60,10 @@ export function budgetPanel() {
       h('p', { class: 'small muted num' }, 'Всего до ' + dram(week) + ' в неделю'));
   } else view = h('p', {}, 'База ' + dram(cfg.weeklyBase) + ' + фишки до ' + dram(chipMoney) + (overMoney ? ' + сверх максимума ' + dram(overMoney) : '') + ' = до ', h('b', {}, dram(week)), ' в неделю, ' + dram(week * 4) + ' за 4 недели.');
   return h('details', { class: 'panel budget' },
-    h('summary', {}, h('div', { class: 'top' }, h('h2', {}, 'Бюджет'), h('span', { class: 'num small' + (overCap ? ' warnc' : '') }, 'до ' + dram(week) + ' в неделю ›'))),
+    h('summary', {}, h('div', { class: 'top' }, h('h2', {}, 'Бюджет'), h('span', { class: 'num small' }, 'до ' + dram(week) + ' в неделю ›'))),
     choice('bstyle', BUDGET_STYLES, st, v => { add('config', { patch: { budgetStyle: v } }); render(); setTimeout(() => { const d = document.querySelector('details.budget'); if (d) d.open = true; }, 0); }),
     view,
     over && st !== 'line' ? h('p', { class: 'small warnc' }, 'По привычкам можно набрать больше лимита. Каждая фишка сверх ' + cfg.weeklyChipLimit + ' — за полцены (' + dram(cfg.chipPrice / 2) + '), сразу в банк.') : null,
     few ? h('p', { class: 'small warnc' }, 'Даже идеальная неделя даёт меньше половины лимита. Можно добавить привычку или поднять цены.') : null,
-    overCap ? h('p', { class: 'small warnc' }, 'За идеальные 4 недели выйдет больше потолка (' + dram(b.cap) + '). Реально так бывает редко, но можно снизить лимит недели.') : null,
     h('p', { class: 'small muted' }, 'Деньги на неделю, цену фишки и лимиты меняйте во вкладке «Настройки».'));
 }

@@ -1,6 +1,6 @@
 // Настройки: каникулы, переложить между копилками; страница правил.
 import { K, add, gx, kid, state } from './core.js';
-import { amountInput, choice, cur, dlabel, dram, field, h, hintBtn, readAmount, richText, toast } from './dom.js';
+import { cur, dlabel, dram, field, h, hintBtn, richText, toast } from './dom.js';
 import { dayNow } from './queries.js';
 import { render } from './render.js';
 
@@ -28,31 +28,6 @@ export function holidayPanel(admin) {
         if (!from.value || !to.value || to.value < from.value) { toast('Укажите даты: «с» раньше «по»'); return; }
         if (add('config', { patch: { holidays: list.concat([{ from: from.value, to: to.value }]) } })) toast('Период добавлен');
       } }, '+ Добавить период')) : h('p', { class: 'small muted' }, 'Периоды добавляются в режиме настройки.'));
-}
-
-// ------------------------------------------------------------ переложить между копилками (режим настройки)
-export function transferPanel() {
-  let from = 'goals', to = 'wallet';
-  const amt = amountInput('tr-amount', 'Сколько переложить');
-  const why = h('input', { id: 'tr-why', type: 'text', placeholder: 'Почему (останется в журнале)', 'aria-label': 'Причина' });
-  const info = h('p', { class: 'small muted num' });
-  const J = [['bank', 'Банк'], ['goals', 'Цели'], ['others', 'Для других'], ['wallet', 'Кошелёк']];
-  const have = k => k === 'bank' ? K.bankTotal(state) : K.jarTotal(state[k]);
-  const upd = () => { info.textContent = 'В «' + J.find(x => x[0] === from)[1] + '» сейчас ' + dram(have(from)) + '.' + (from === to ? ' Выберите другую копилку «куда».' : ''); };
-  upd();
-  return h('section', { class: 'panel' },
-    h('div', { class: 'phead' }, h('h2', {}, 'Переложить между копилками'), hintBtn('Переложить', 'Например, из целей в кошелёк, если так договорились.\n' + kid() + ' перекладывает монеты ' + gx('сам', 'сама') + ', приложение записывает это в журнал с причиной.\nИз целей: бонус теряют самые новые монетки. В цели: эти деньги без бонуса за терпение.\nВ банк: взнос лежит как обычно, потом его можно снять.')),
-    h('span', { class: 'label' }, 'Откуда'), choice('tr-from', J, from, v => { from = v; upd(); }),
-    h('span', { class: 'label' }, 'Куда'), choice('tr-to', J, to, v => { to = v; upd(); }),
-    field('Сколько', amt), why, info,
-    h('button', { type: 'button', class: 'primary', onclick: () => {
-      const v = readAmount(amt);
-      if (!v) { amt.focus(); return; }
-      if (from === to) { toast('Откуда и куда — одна копилка'); return; }
-      if (v > have(from)) { toast('Там только ' + dram(have(from))); return; }
-      if (!why.value.trim()) { why.focus(); toast('Напишите причину'); return; }
-      if (add('transfer', { from, to, amount: v, reason: why.value.trim() })) { toast('Переложено: ' + dram(v)); render(); }
-    } }, 'Переложить'));
 }
 
 export function rulesView() {
