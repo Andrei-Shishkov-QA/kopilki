@@ -1,8 +1,9 @@
 // Движок: итоги недели (сессия) — проценты, заявки, пересчёт, покупки, доход, раскладка.
-import { weekChipSummary } from './chips.js';
 import { family } from './family.js';
 import { JAR_NAMES, dayKey, int, isHoliday, monthKey, splitAmount, weekProportion } from './config.js';
 import { sessionLines } from './lines.js';
+import { alreadyClosed, closeWeekChips, sessionWeek } from './weekclose.js';
+import { closedThrough } from './weeks.js';
 import { jarsOn, pickProportion, putIn, sessionJars, splitKeys } from './jars.js';
 import { addBatch, addLedger, bankAvailable, bankTotal, creditBank, creditJar, debitJar, emptyWeek, jarTotal, quotePurchase, removeFromBatches, snapshot } from './state.js';
 
@@ -11,6 +12,9 @@ import { addBatch, addLedger, bankAvailable, bankTotal, creditBank, creditJar, d
 export function processSession(state, ev) {
   const cfg = state.config;
   const cur = ' ' + family(cfg).currency;
+  // календарная неделя (поле week). Эту неделю уже закрыли (второй телефон) — повторные итоги не учитываются
+  const W = sessionWeek(ev);
+  if (alreadyClosed(state, W)) { state.warnings.push('Итоги за неделю ' + W.from + ' – ' + W.to + ' уже были подведены. Повторные итоги (' + (ev.by || '') + ') не учтены.'); (state.dupSessions = state.dupSessions || []).push(ev.id); return; }
   const k = state.sessionIndex + 1;
   const holiday = ev.holiday != null ? !!ev.holiday : isHoliday(cfg, ev.at);
   // по каким копилкам раскладываем эту неделю (поле jars; старое allToWallet = только кошелёк; нет поля — все четыре)
@@ -19,7 +23,7 @@ export function processSession(state, ev) {
   const allToWallet = single && jars[0] === 'wallet';
   const prop = pickProportion(weekProportion(cfg, holiday), jars);
   const r = {
-    id: ev.id, index: k, at: ev.at, by: ev.by, holiday, jars, allToWallet, proportion: prop,
+    id: ev.id, index: k, at: ev.at, by: ev.by, week: W, holiday, jars, allToWallet, proportion: prop,
     give: { wallet: 0, goals: 0, others: 0, bank: 0 }, // сколько монетами раскладывается в каждую копилку (bank — сын отдаёт папе)
     take: { goals: 0, others: 0, wallet: 0 },     // сколько сын отдаёт родителям из копилки (за покупки)
     bank: { interest: 0, deposits: 0, withdrawn: 0, paid: [], rejected: [] },
@@ -31,9 +35,9 @@ export function processSession(state, ev) {
   // 1. Партии в целях становятся на неделю старше.
   for (const b of state.goals.batches) if (b.session < k) b.age += 1;
 
-  // 2. Проценты: на первой сессии нового месяца, от суммы в банке до этой сессии.
-  const prevAt = state.lastSessionAt;
-  if (prevAt && monthKey(prevAt) !== monthKey(ev.at)) {
+  // 2. Проценты: на первых итогах нового месяца (по дате конца недели), от суммы в банке до этих итогов.
+  const prevKey = closedThrough(state);
+  if (prevKey && monthKey(prevKey) !== monthKey(W ? W.to : ev.at)) {
     const base = Math.min(bankTotal(state), cfg.bank.interestCap);
     const interest = Math.floor(base * cfg.bank.monthlyRatePct / 100);
     if (interest > 0) {
@@ -169,7 +173,9 @@ export function processSession(state, ev) {
   }
 
   // 6. Доход недели.
-  const chipSum = weekChipSummary(state, null, dayKey(ev.at));
+  const weekChips = closeWeekChips(state, ev, W);
+  const chipSum = weekChips.chipSum;
+  const late = weekChips.late || { chips: 0, over: 0, weeks: [] };   // дозаработано за прошлые недели
   const over = chipSum.overflow || 0;
   const tokens = ev.tokens != null ? int(ev.tokens, 'жетоны') : chipSum.payable + over;
   const chipsPaid = Math.min(chipSum.payable, tokens);
@@ -179,14 +185,16 @@ export function processSession(state, ev) {
   const base = ev.skipBase ? 0 : cfg.weeklyBase;
   const bySource = { gift: 0, found: 0, other: 0 };
   for (const inc of state.week.incomes) bySource[inc.source in bySource ? inc.source : 'other'] += int(inc.amount, 'поступление');
-  const normal = base + chipMoney + bySource.found + bySource.other;
+  const lateMoney = late.chips * cfg.chipPrice;
+  const normal = base + chipMoney + lateMoney + bySource.found + bySource.other;
+  addLedger(state, 'in', 'chipsLate', lateMoney);
   addLedger(state, 'in', 'base', base);
   addLedger(state, 'in', 'chips', chipMoney);
   addLedger(state, 'in', 'found', bySource.found);
   addLedger(state, 'in', 'other', bySource.other);
   // сверх максимума недели: каждая лишняя фишка — полцены, сразу в банк (не делится по копилкам)
-  const overMoney = Math.floor(overPaid * cfg.chipPrice / 2);
-  r.income = { base, chips: chipsPaid, chipsRecorded: chipSum.recorded, chipSummary: chipSum, chipMoney, found: bySource.found, other: bySource.other, gift: bySource.gift, normal, overChips: overPaid, overMoney };
+  const overMoney = Math.floor((overPaid + late.over) * cfg.chipPrice / 2);
+  r.income = { base, chips: chipsPaid, chipsRecorded: chipSum.recorded, chipSummary: chipSum, chipMoney, found: bySource.found, other: bySource.other, gift: bySource.gift, normal, overChips: overPaid + late.over, overMoney, late: { ...late, money: lateMoney } };
 
   const advance = state.week.advances.reduce((s, a) => s + int(a.amount, 'аванс'), 0);
   r.advance = advance;
@@ -257,6 +265,8 @@ export function processSession(state, ev) {
   r.lines = sessionLines(r, state);
   state.sessions.push(r);
   state.lastSessionAt = ev.at;
+  const carry = weekChips.finish();
   state.week = emptyWeek();
   state.week.startedAt = ev.at;
+  if (carry) Object.assign(state.week, carry);   // фишки новой недели, записанные до итогов, остаются в ней
 }

@@ -1,18 +1,20 @@
 // Итоги недели: шаги «Пришло» и «Ушло», черновик и предпросмотр.
 import { K, S, draft, events, go, gx, kid, saveDraft, setDraft, state, user } from './core.js';
-import { choice, dram, field, h, numInput } from './dom.js';
+import { choice, dram, field, h, numInput, toast } from './dom.js';
 import { SOURCE } from './labels.js';
 import { incomeSheet, spendSheet } from './money-sheets.js';
 import { pendingItem, requestItem } from './money.js';
-import { pendingIncomes, pendingRequests, pendingSpends, spendLabel, weekSum } from './queries.js';
+import { closeSum, closeWeek, pendingIncomes, pendingRequests, pendingSpends, spendLabel } from './queries.js';
 import { render } from './render.js';
 import { finishSession, stepGive } from './session-give.js';
 import { draftJars } from './session-jars.js';
 
 // ------------------------------------------------------------ сессия
 export function startSession() {
-  const c = weekSum();
-  setDraft({ step: 1, jars: K.jarsOn(state.config), holiday: K.isHoliday(state.config, S.localIso()), tokens: c.payable + (c.overflow || 0), count: {}, goalsShortfall: 'theft', withdraw: [] });
+  const w = closeWeek();
+  if (!w) { toast('Эта неделя уже закрыта. Следующие итоги — с ' + K.weekLabel(K.nextWeek(state, S.localIso().slice(0, 10)))); return; }
+  const c = closeSum(w);
+  setDraft({ step: 1, week: w, jars: K.jarsOn(state.config), holiday: K.isHoliday(state.config, S.localIso()), tokens: c.payable + (c.overflow || 0), count: {}, goalsShortfall: 'theft', withdraw: [] });
   saveDraft(); go('money'); render();
 }
 
@@ -21,8 +23,11 @@ export function cancelSession() { setDraft(null); saveDraft(); render(); }
 export function draftEvent() {
   const count = {};
   for (const k of ['wallet', 'goals', 'others']) if (draft.count[k] != null && draft.count[k] !== '') count[k] = Number(draft.count[k]);
-  return { id: 'preview', seq: Date.now() * 100 + 99, type: 'session', at: S.localIso(), by: user, holiday: draft.holiday, jars: draftJars(), tokens: Number(draft.tokens) || 0, count, goalsShortfall: draft.goalsShortfall, withdrawRequests: draft.withdraw };
+  return { id: 'preview', seq: Date.now() * 100 + 99, type: 'session', at: S.localIso(), by: user, week: draftWeek(), holiday: draft.holiday, jars: draftJars(), tokens: Number(draft.tokens) || 0, count, goalsShortfall: draft.goalsShortfall, withdrawRequests: draft.withdraw };
 }
+
+/** Какую неделю закрываем (старый черновик без недели — ближайшую незакрытую). */
+export function draftWeek() { return draft.week || closeWeek() || K.nextWeek(state, S.localIso().slice(0, 10)); }
 
 export function preview() {
   const s = K.replay(events.concat([draftEvent()]));
@@ -44,7 +49,8 @@ export function sessionView() {
 }
 
 export function stepIncome(nav) {
-  const c = weekSum();
+  const w = draftWeek(), c = closeSum(w);
+  const late = (preview().report || { income: {} }).income.late || {};
   const cfg = state.config;
   const inc = pendingIncomes();
   const extra = inc.filter(e => e.source !== 'gift').reduce((n, e) => n + e.amount, 0);
@@ -54,10 +60,11 @@ export function stepIncome(nav) {
   const over = Math.min(c.overflow || 0, Math.max(0, tokens - c.payable));
   const overMoney = Math.floor(over * cfg.chipPrice / 2);
   const all = c.payable + (c.overflow || 0);
-  const total = cfg.weeklyBase + paid * cfg.chipPrice + extra;
+  const total = cfg.weeklyBase + paid * cfg.chipPrice + (late.money || 0) + extra;
   return h('div', { class: 'stack' },
     h('section', { class: 'panel' },
-      h('h2', {}, 'База'),
+      h('h2', {}, 'Неделя ' + K.weekLabel(w)),
+      w.to >= S.localIso().slice(0, 10) ? h('p', { class: 'small muted' }, 'Неделя ещё идёт. Фишки, заработанные после итогов, не пропадут — доплатятся в следующих итогах.') : null,
       h('div', { class: 'kv big-kv' }, h('span', {}, 'Карманные на неделю'), h('span', {}, dram(cfg.weeklyBase))),
       choice('holiday', [[false, 'Обычная неделя'], [true, 'Каникулы']], !!draft.holiday, v => { draft.holiday = v; saveDraft(); render(); }),
       draft.holiday ? h('p', { class: 'small muted' }, 'Каникулы: в кошелёк меньше обычного (' + cfg.holidayWalletPct + '% при всех копилках), остальное — в копилки.') : null,
@@ -69,7 +76,8 @@ export function stepIncome(nav) {
       field('Сколько жетонов ' + gx('принёс ', 'принесла ') + kid(), numInput('tokens', draft.tokens, 'Жетоны', v => { draft.tokens = v; saveDraft(); render(); }),
         tokens > all ? 'Жетонов больше, чем записей. Оплачиваются только ' + all + '.' : tokens < all ? 'Жетонов меньше, чем записей. Платим по жетонам: потерянный не восполняется.' : 'Совпадает с записями.'),
       h('div', { class: 'kv big-kv' }, h('span', {}, paid + ' × ' + cfg.chipPrice), h('span', {}, dram(paid * cfg.chipPrice))),
-      over ? h('div', { class: 'kv' }, h('span', {}, 'Сверх максимума: ' + over + ' × ' + (cfg.chipPrice / 2) + ' (за полцены)'), h('span', {}, dram(overMoney))) : null),
+      over ? h('div', { class: 'kv' }, h('span', {}, 'Сверх максимума: ' + over + ' × ' + (cfg.chipPrice / 2) + ' (за полцены)'), h('span', {}, dram(overMoney))) : null,
+      late.chips || late.over ? h('div', { class: 'kv' }, h('span', {}, 'Дозаработано после прошлых итогов: ' + late.chips + ' ф.' + (late.over ? ' + ' + late.over + ' сверх максимума' : '')), h('span', {}, dram((late.money || 0) + Math.floor((late.over || 0) * cfg.chipPrice / 2)))) : null),
     h('section', { class: 'panel' },
       h('div', { class: 'top' }, h('h2', {}, 'Другие деньги'), h('button', { type: 'button', class: 'small', onclick: incomeSheet }, '+ Добавить')),
       inc.length ? h('div', { class: 'list' }, inc.map(e => pendingItem(e, dram(e.amount) + ' · ' + (SOURCE[e.source] || e.source) + (e.what ? ' · ' + e.what : '')))) :

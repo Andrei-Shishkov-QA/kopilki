@@ -3,28 +3,35 @@ import { K, S, state } from './core.js';
 import { h } from './dom.js';
 import { FROM } from './labels.js';
 
-/** Неделя = от закрытия до закрытия. До первого закрытия — с понедельника текущей календарной недели. */
+/** Неделя на экране — календарная (с дня начала из настроек), ещё не закрытая итогами. */
 export function weekRange() {
-  let start;
-  if (state.lastSessionAt) start = String(state.lastSessionAt).slice(0, 10);
-  else { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); start = S.localIso(d).slice(0, 10); }
   const today = dayNow();
-  const days = [];
-  for (let i = 0; i < 10; i++) { const d = K.addDays(start, i); if (i >= 7 && d > today) break; days.push(d); }
-  const dayNo = Math.floor((new Date(today + 'T12:00:00') - new Date(start + 'T12:00:00')) / 86400000) + 1;
-  return { start, days, dayNo, end: days[days.length - 1] };
+  const w = K.currentWeek(state, today);
+  const days = K.weekDayList(w);
+  const dayNo = Math.max(0, Math.floor((new Date(today + 'T12:00:00') - new Date(w.from + 'T12:00:00')) / 86400000) + 1);
+  return { start: w.from, from: w.from, to: w.to, days, dayNo, end: w.to };
 }
 
-/** Выходные (или понедельник), а сессии с пятницы ещё не было. */
+/** Неделя, которую закрывать сейчас (самая ранняя незакрытая, уже начавшаяся). null — закрывать нечего. */
+export function closeWeek() { return K.openWeeks(state, dayNow())[0] || null; }
+
+/** Прошлая неделя закончилась, а итогов ещё нет. */
+export function weekOverdue() { const w = closeWeek(); return !!(w && w.to < dayNow()); }
+
+/** Пора подводить итоги: последние два дня недели или неделя уже закончилась. */
 export function sessionDue() {
-  const now = new Date(), dow = now.getDay();
-  if (![6, 0, 1].includes(dow)) return false;
-  const fri = new Date(now); fri.setHours(0, 0, 0, 0); fri.setDate(fri.getDate() - ((dow + 2) % 7));
-  const friKey = S.localIso(fri).slice(0, 10);
-  return !state.lastSessionAt || String(state.lastSessionAt).slice(0, 10) < friKey;
+  const w = closeWeek();
+  return !!(w && dayNow() >= K.addDays(w.to, -1));
 }
 
-export function weekSum() { return K.weekChipSummary(state, null, dayNow()); }
+/** Фишки недели на экране (до сегодняшнего дня). */
+export function weekSum() { return K.weekChipSummary(state, null, dayNow(), weekRange()); }
+
+/** Фишки недели, которую закрываем: дни — до конца недели или до сегодня. */
+export function closeSum(w) {
+  const today = dayNow(), next = K.addDays(w.to, 1);
+  return K.weekChipSummary(state, null, next < today ? next : today, w);
+}
 
 export function dayNow() { return S.localIso().slice(0, 10); }
 

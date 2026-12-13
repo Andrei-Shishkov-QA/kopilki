@@ -36,6 +36,8 @@ const FILES = [
   'src/engine/forecast.js',
   'src/engine/index.js',
   'src/engine/jars.js',
+  'src/engine/weekclose.js',
+  'src/engine/weeks.js',
   'src/engine/journal.js',
   'src/engine/pastfix.js',
   'src/engine/lines.js',

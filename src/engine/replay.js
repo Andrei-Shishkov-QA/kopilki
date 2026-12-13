@@ -15,6 +15,10 @@ export function replay(events, config) {
   state.jarLog = [];
   let prev = totals();
   const late = lateBackdated(eff.list);   // задним числом, но в уже закрытую неделю — не учитываем
+  // запись задним числом учитывается в момент, когда её на самом деле сделали (recordedAt), а неделя — по её дате.
+  // Так итоги, подведённые раньше, никогда не меняются: поздняя запись за закрытую неделю — «дозаработано» в следующих итогах.
+  const when = e => (e.backdated && e.recordedAt && (e.type === 'chip' || e.type === 'miss') ? e.recordedAt : e.at);
+  eff.list.sort((a, b) => { const x = when(a), y = when(b); return x < y ? -1 : x > y ? 1 : a._seq - b._seq; });
   for (const e of eff.list) {
     if (late.has(e.id)) { state.warnings.push('Запись задним числом ' + e.id + ' попала в уже закрытую неделю — не учтена.'); continue; }
     try { applyEvent(state, e); }

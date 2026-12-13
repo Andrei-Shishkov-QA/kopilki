@@ -32,7 +32,7 @@ export function stepGive(nav) {
     h('section', { class: 'panel talk' },
       h('h2', {}, 'Поговорить с ' + kid('ins')),
       r.income.overChips ? h('p', { class: 'maxbadge' }, 'Максимум недели!') : null,
-      h('p', {}, gx('За неделю ты получил ', 'За неделю ты получила '), h('b', {}, dram(earned)), ': карманные ' + dram(r.income.base) + ', за ' + r.income.chips + ' ' + plural(r.income.chips, 'фишку', 'фишки', 'фишек') + ' ' + dram(r.income.chipMoney) + (r.income.overChips ? ', и ещё ' + r.income.overChips + ' сверх максимума за полцены — ' + dram(r.income.overMoney) + (r.bank.overChips ? ' сразу в банк' : '') : '') + (gift.total ? ', подарки ' + dram(gift.total) : '') + (r.income.found + r.income.other ? ', другое ' + dram(r.income.found + r.income.other) : '') + '.'),
+      h('p', {}, gx('За неделю ты получил ', 'За неделю ты получила '), h('b', {}, dram(earned)), ': карманные ' + dram(r.income.base) + ', за ' + r.income.chips + ' ' + plural(r.income.chips, 'фишку', 'фишки', 'фишек') + ' ' + dram(r.income.chipMoney) + (r.income.late && r.income.late.chips ? ', дозаработано после прошлых итогов ' + dram(r.income.late.money) : '') + (r.income.overChips ? ', и ещё ' + r.income.overChips + ' сверх максимума за полцены — ' + dram(r.income.overMoney) + (r.bank.overChips ? ' сразу в банк' : '') : '') + (gift.total ? ', подарки ' + dram(gift.total) : '') + (r.income.found + r.income.other ? ', другое ' + dram(r.income.found + r.income.other) : '') + '.'),
       h('p', {}, 'Вот твои деньги — ' + dram(earned) + '. Давай решим, куда их разложить.')),
     h('section', { class: 'panel' }, h('h2', {}, 'Куда раскладываем?'), jarsPicker()),
     h('section', { class: 'panel total' },
@@ -93,6 +93,8 @@ export function finishSession() {
   const saved = add('session', ev);
   if (!saved) return;
   setDraft(null); saveDraft();
+  // эту неделю уже закрыли на другом телефоне — повторные итоги не учтены
+  if ((state.dupSessions || []).includes(saved.id)) { toast('Эту неделю уже закрыли на другом телефоне. Повторные итоги не учтены — деньги не выдавайте.', 6000); render(); return; }
   sheet((box, close) => {
     box.append(h('h2', {}, 'Неделя закрыта'),
       h('p', {}, 'Неделя закрыта: фишки обнулились, началась новая неделя. Деньги в банке и в целях продолжают «расти».'),

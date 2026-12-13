@@ -12,6 +12,9 @@ export function initialState(config) {
     config: clone(config || DEFAULT_CONFIG),
     started: false,
     sessionIndex: 0,
+    weekAcc: [],                                    // закрытые недели: фишки и что оплачено — для «дозаработано»
+    closedThrough: null,                            // по какой день закрыты итоги
+    dayScanFrom: null,                              // с какого дня ещё не подведены дневные привычки
     lastSessionAt: null,
     week: emptyWeek(),
     bank: { lots: [], requests: [], tail: 0 },      // lots: {amount, session, kind}; tail — мелочь, ещё не отданная монетами

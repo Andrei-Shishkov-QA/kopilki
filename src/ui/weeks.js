@@ -70,7 +70,7 @@ export function weekHero(c) {
   const perDay = d => state.week.chips.filter(x => String(x.at).slice(0, 10) === d).reduce((n, x) => n + (x.n != null ? x.n : 1), 0) + c.dayResults.filter(r => r.day === d).reduce((n, r) => n + r.n, 0);
   const maxDay = Math.max(4, ...w.days.map(perDay));
   return h('button', { type: 'button', class: 'hero', onclick: earnedSheet, 'aria-label': 'Заработано за неделю по дням' },
-    h('span', { class: 'top' }, h('span', { class: 'label' }, 'Неделя с ' + dlabel(w.start) + ' · день ' + w.dayNo), h('span', { class: 'small muted' }, 'по дням ›')),
+    h('span', { class: 'top' }, h('span', { class: 'label' }, 'Неделя ' + K.weekLabel(w) + (w.dayNo ? ' · день ' + w.dayNo : '')), h('span', { class: 'small muted' }, 'по дням ›')),
     K.isHoliday(state.config, S.localIso()) ? h('span', { class: 'holibadge' }, 'Каникулы · в кошелёк ' + state.config.holidayWalletPct + '%') : null,
     c.atMax ? h('span', { class: 'maxbadge' }, 'Максимум недели!') : null,
     h('span', { class: 'big num' }, c.payable + ' ', h('small', {}, plural(c.payable, 'фишка', 'фишки', 'фишек') + ' · ' + dram(c.payable * state.config.chipPrice))),

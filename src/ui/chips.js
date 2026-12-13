@@ -57,14 +57,14 @@ function openChipSheet() {
     const ctx = { get sel() { return sel; }, ui, act, undoRecent, draw: () => draw() };
 
     function days() {
-      const list = K.weekDayStates(S.localIso(), state.lastSessionAt);
+      const list = K.weekDayStates(S.localIso(), state.lastSessionAt, state.config);
       if (!list.some(x => x.day === sel && (x.today || (!x.future && !x.closed)))) { sel = dayNow(); ui.ask = null; }
       return h('div', { class: 'days', role: 'group', 'aria-label': 'За какой день записать' }, list.map((x, i) => {
         const on = x.day === sel;
         return h('button', { type: 'button', class: (x.today ? 'td' : '') + (on ? (x.today ? ' sel' : ' past') : ''),
-          disabled: x.future || x.closed ? true : null, 'aria-pressed': String(on), 'aria-label': K.DAY_ACC[i] + (x.today ? ', сегодня' : ''),
+          disabled: x.future || x.closed ? true : null, 'aria-pressed': String(on), 'aria-label': K.DAY_ACC[K.weekdayNo(x.day)] + (x.today ? ', сегодня' : ''),
           onclick: () => { if (!on) { sel = x.day; ui.ask = null; ui.recent = null; ui.bonus = false; draw(); } } },
-          K.DAY_NAMES[i], x.today ? h('small', {}, 'сегодня') : null);
+          K.DAY_NAMES[K.weekdayNo(x.day)], x.today ? h('small', {}, 'сегодня') : null);
       }));
     }
     // бонус (этап 5): 1–10 жетонов, «За что» обязательно, сколько угодно раз

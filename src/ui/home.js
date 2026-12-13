@@ -1,12 +1,12 @@
 // Главная и заметки.
 import { backupReminder } from './backup.js';
 import { chipSheet } from './chips.js';
-import { APP_VERSION, add, go, gx, kid, state, who } from './core.js';
+import { APP_VERSION, K, add, go, gx, kid, state, who } from './core.js';
 import { confirmBtn, h, sheet, toast, when } from './dom.js';
 import { jarTools } from './jar-tools.js';
 import { jarsBlock } from './jars.js';
 import { withdrawSheet } from './money-sheets.js';
-import { sessionDue, weekSum } from './queries.js';
+import { closeWeek, sessionDue, weekOverdue, weekSum } from './queries.js';
 import { weekHero } from './weeks.js';
 
 export function homeView() {
@@ -15,7 +15,9 @@ export function homeView() {
   return h('main', { class: 'wrap' },
     weekHero(c),
     h('button', { class: 'act chip wide', type: 'button', onclick: chipSheet }, h('b', {}, 'Фишка'), h('span', {}, kid() + gx(' начал сам', ' начала сама') + ', без напоминания')),
-    sessionDue() ? h('button', { class: 'panel accent startcta', type: 'button', onclick: () => go('money') }, h('b', {}, 'Пора подвести итоги недели'), h('span', { class: 'small' }, 'Посчитать фишки, разложить деньги, начать новую неделю ›')) : null,
+    sessionDue() ? h('button', { class: 'panel accent startcta', type: 'button', onclick: () => go('money') },
+      h('b', {}, weekOverdue() ? 'Неделя ' + K.weekLabel(closeWeek()) + ' не закрыта' : 'Пора подвести итоги недели'),
+      h('span', { class: 'small' }, weekOverdue() && !state.week.advances.length ? 'Подвести итоги ›  Не успеваете сегодня — во вкладке «Деньги» можно выдать аванс на кошелёк.' : 'Посчитать фишки, разложить деньги, начать новую неделю ›')) : null,
     backupReminder(),
     h('section', { class: 'panel' },
       h('div', { class: 'top' }, h('h2', {}, 'Заметки к итогам недели'), h('button', { type: 'button', class: 'small', onclick: () => noteSheet() }, '+ Заметка')),

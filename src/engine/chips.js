@@ -1,6 +1,7 @@
 // Движок: фишки недели — лимиты, дневные привычки с солнышками, предупреждения.
 import { addDays, bonusLimit, dayKey } from './config.js';
 import { countOf, fineStep, fixEarned, onDay } from './scoring.js';
+import { inRange, weekForDay } from './weeks.js';
 
 /**
  * Итоги дневных привычек за прошедшие дни недели: с первого дня недели до дня before (не включая).
@@ -9,7 +10,8 @@ import { countOf, fineStep, fixEarned, onDay } from './scoring.js';
 export function dayHabitResults(state, before) {
   const out = [];
   if (!before) return out;
-  const start = state.lastSessionAt ? dayKey(state.lastSessionAt) : null;
+  // с какого дня ещё не подведены дневные привычки (после итогов); до первых итогов — с начала привычки
+  const start = state.dayScanFrom || (state.lastSessionAt ? dayKey(state.lastSessionAt) : null);
   for (const h of Object.values(state.habits)) {
     if (!h || h.mode !== 'day' || h.status !== 'active' || !h.activeSince) continue;
     let d = start && start > h.activeSince ? start : h.activeSince;
@@ -25,17 +27,27 @@ export function dayHabitResults(state, before) {
   return out;
 }
 
-/** Сколько фишек засчитывается за неделю с учётом лимитов. today — до какого дня считать дневные привычки. */
-export function weekChipSummary(state, week, today) {
+/**
+ * Сколько фишек засчитывается за неделю с учётом лимитов. today — до какого дня считать дневные привычки.
+ * range ({ from, to }) — календарная неделя: только фишки и дни этой недели. Без range — все неподведённые (как раньше).
+ */
+export function weekChipSummary(state, week, today, range) {
   const w = week || state.week;
+  let chips = w.chips, dayRes = dayHabitResults(state, today || null);
+  if (range) { chips = chips.filter(c => inRange(dayKey(c.at), range)); dayRes = dayRes.filter(r => inRange(r.day, range)); }
+  return summarize(state, chips, dayRes, w.fixes || []);
+}
+
+/** Подсчёт по готовому списку фишек и итогов дней (порядок фишек — по времени: важно для лесенки и дневных лимитов). */
+export function summarize(state, chipList, dayRes, fixes) {
   const cfg = state.config;
-  const dayRes = dayHabitResults(state, today || null);
+  const chips = chipList.slice().sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : (a._seq || 0) - (b._seq || 0)));
   const perHabitWeek = new Map();
   // дневные лимиты привычек
   const perHabitDay = new Map();
   let regular = 0, bonus = 0, recorded = 0, cutDaily = 0;
   const fineDone = new Map();   // тонкая настройка: сколько раз уже сделано в этот день
-  for (const c of w.chips) {
+  for (const c of chips) {
     let n = c.n != null ? c.n : 1;
     const hh = !c.bonus && state.habits[c.habitId];
     if (hh && countOf(hh) === 'fine') {   // k-й раз за день стоит по лесенке, а не по записанному n
@@ -63,7 +75,7 @@ export function weekChipSummary(state, week, today) {
   regular += dayChips;
   const bLim = bonusLimit(cfg);
   const bonusOk = Math.min(bonus, bLim);
-  const fix = (w.fixes || []).reduce((s, f) => s + (Number(f.delta) || 0), 0);   // поправки за прошлые недели (этап 6)
+  const fix = (fixes || []).reduce((s, f) => s + (Number(f.delta) || 0), 0);   // поправки за прошлые недели (этап 6)
   const sum = Math.max(0, regular + bonusOk + fix);
   const total = Math.min(sum, cfg.weeklyChipLimit);
   return {
@@ -87,7 +99,9 @@ export function weekChipSummary(state, week, today) {
 /** Проверить фишку перед записью: вернёт список предупреждений (пусто — всё в порядке). */
 export function checkChip(state, chip) {
   const warn = [];
-  const s = weekChipSummary(state, null, chip.at ? dayKey(chip.at) : null);
+  const range = chip.at ? weekForDay(state, dayKey(chip.at)) : null;   // календарная неделя фишки
+  const s = weekChipSummary(state, null, chip.at ? dayKey(chip.at) : null, range);
+  const wk = range ? state.week.chips.filter(c => inRange(dayKey(c.at), range)) : state.week.chips;
   const n = chip.n != null ? chip.n : 1;
   if (s.payable + n > state.config.weeklyChipLimit) warn.push('Максимум недели уже набран (' + state.config.weeklyChipLimit + '). Эта фишка — за полцены, сразу в банк.');
   const bLim = bonusLimit(state.config);
@@ -98,11 +112,11 @@ export function checkChip(state, chip) {
     else {
       if (h.status !== 'active') warn.push('Привычка «' + h.name + '» сейчас не активна.');
       const today = dayKey(chip.at);
-      const used = state.week.chips.filter(c => !c.bonus && c.habitId === chip.habitId && dayKey(c.at) === today).reduce((x, c) => x + (c.n != null ? c.n : 1), 0);
+      const used = wk.filter(c => !c.bonus && c.habitId === chip.habitId && dayKey(c.at) === today).reduce((x, c) => x + (c.n != null ? c.n : 1), 0);
       if (h.dailyMax && used + n > h.dailyMax) warn.push('За «' + h.name + '» ' + (chip.backdated ? 'в этот день' : 'сегодня') + ' уже ' + used + ' из ' + h.dailyMax + '.');
       if (h.weeklyMax) {
-        const wk = state.week.chips.filter(c => !c.bonus && c.habitId === chip.habitId).reduce((x, c) => x + (c.n != null ? c.n : 1), 0);
-        if (wk + n > h.weeklyMax) warn.push('За «' + h.name + '» на этой неделе уже ' + wk + ' из ' + h.weeklyMax + ' фишек.');
+        const wn = wk.filter(c => !c.bonus && c.habitId === chip.habitId).reduce((x, c) => x + (c.n != null ? c.n : 1), 0);
+        if (wn + n > h.weeklyMax) warn.push('За «' + h.name + '» на этой неделе уже ' + wn + ' из ' + h.weeklyMax + ' фишек.');
       }
       // защита от двойного нажатия: та же привычка меньше 2 минут назад
       const near = state.week.chips.some(c => c.habitId === chip.habitId && Math.abs(new Date(chip.at) - new Date(c.at)) < 2 * 60 * 1000);

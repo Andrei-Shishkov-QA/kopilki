@@ -14,3 +14,5 @@ export { canBuyNow, patienceForecast, weeksToSave, expectedCash, habitProgress }
 export { CLOCK_LIMIT_MS, clockSkew, offsetOf, usualOffset, offsetMinutes, isoAt } from './clock.js';
 export { DEFAULT_FAMILY, nameForms, family, activePeople, personName, money } from './family.js';
 export { jarOn, jarsOn, jarName, sessionJars, pickProportion, splitKeys } from './jars.js';
+export { weekStartNo, weekOf, daysOf as weekDayList, closedThrough, nextWeek, openWeeks, currentWeek, weekForDay, inRange, weekLabel } from './weeks.js';
+export { sessionWeek } from './weekclose.js';

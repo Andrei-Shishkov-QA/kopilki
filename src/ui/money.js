@@ -5,7 +5,7 @@ import { jarsBlock } from './jars.js';
 import { reasonSheet } from './journal.js';
 import { SOURCE } from './labels.js';
 import { advanceSheet, incomeSheet, spendSheet, withdrawSheet } from './money-sheets.js';
-import { pendingIncomes, pendingRequests, pendingSpends, spendLabel, weekRange, weekSum } from './queries.js';
+import { closeSum, closeWeek, pendingIncomes, pendingRequests, pendingSpends, spendLabel, weekOverdue, weekRange, weekSum } from './queries.js';
 import { render } from './render.js';
 import { sessionView, startSession } from './session.js';
 
@@ -15,13 +15,15 @@ export function moneyView() {
   const last = state.sessions[state.sessions.length - 1];
   const w = weekRange();
   const inc = pendingIncomes(), sp = pendingSpends(), rq = pendingRequests(), adv = state.week.advances;
-  const c = weekSum();
+  const cw = closeWeek(), c = cw ? closeSum(cw) : weekSum();   // «если подвести сейчас» — за ту неделю, что закрываем
   return h('main', { class: 'wrap' },
     h('section', { class: 'panel accent' },
-      h('div', { class: 'top' }, h('h2', {}, 'Неделя с ' + dlabel(w.start)), h('span', { class: 'small muted' }, 'идёт день ' + w.dayNo)),
+      h('div', { class: 'top' }, h('h2', {}, 'Неделя ' + K.weekLabel(w)), h('span', { class: 'small muted' }, w.dayNo ? 'идёт день ' + w.dayNo : 'начнётся ' + dlabel(w.from))),
+      weekOverdue() ? h('p', { class: 'small warnc' }, 'Неделя ' + K.weekLabel(closeWeek()) + ' не закрыта — итоги будут за неё.') : null,
       h('p', { class: 'num' }, 'Если подвести итоги сейчас: база ' + dram(state.config.weeklyBase) + ' + фишки ' + c.payable + ' × ' + state.config.chipPrice + ' = ', h('b', {}, dram(state.config.weeklyBase + c.payable * state.config.chipPrice))),
-      h('button', { class: 'primary big-btn', type: 'button', onclick: startSession }, 'Подвести итоги недели'),
-      h('p', { class: 'small muted' }, 'Обычно в субботу или воскресенье. Три шага: пришло → ушло → раздать. Последний шаг закрывает неделю и начинает новую.')),
+      closeWeek() ? h('button', { class: 'primary big-btn', type: 'button', onclick: startSession }, 'Подвести итоги недели ' + K.weekLabel(closeWeek())) :
+        h('p', { class: 'small' }, 'Эта неделя уже закрыта. Фишки, заработанные до её конца, доплатятся в следующих итогах.'),
+      h('p', { class: 'small muted' }, 'Подвести итоги можно в любой день: фишки считаются по своей дате. Три шага: пришло → ушло → раздать.')),
     h('section', { class: 'panel' },
       h('div', { class: 'top' }, h('h2', {}, 'Пришли деньги'), h('button', { type: 'button', class: 'small', onclick: incomeSheet }, '+ Записать')),
       inc.length ? h('div', { class: 'list' }, inc.map(e => pendingItem(e, '+ ' + dram(e.amount) + ' · ' + (SOURCE[e.source] || e.source) + (e.what ? ' · ' + e.what : '')))) :

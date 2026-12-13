@@ -3,6 +3,7 @@
 // Закрытая итогами неделя не меняется никогда: at всегда позже последних итогов.
 import { addDays, dayKey } from './config.js';
 import { isoAt, offsetOf } from './clock.js';
+import { weekOf } from './weeks.js';
 
 export const DAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 export const DAY_ACC = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];   // «Записываете за …»
@@ -10,10 +11,10 @@ export const DAY_ACC = ['понедельник', 'вторник', 'среду'
 /** Номер дня недели: 0 — понедельник … 6 — воскресенье. */
 export function weekdayNo(day) { return (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7; }
 
-/** Дни календарной недели (Пн…Вс), в которую входит today. */
-export function weekDays(today) {
-  const mon = addDays(today, -weekdayNo(today));
-  return Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+/** Дни календарной недели, в которую входит today (с дня начала недели из настроек; по умолчанию Пн…Вс). */
+export function weekDays(today, cfg) {
+  const from = weekOf(cfg, today).from;
+  return Array.from({ length: 7 }, (_, i) => addDays(from, i));
 }
 
 /**
@@ -33,9 +34,9 @@ export function backdateAt(day, nowIso, lastSessionAt) {
 }
 
 /** Дни недели для окна фишек: { day, today, future, closed }. closed — до последних итогов, нажать нельзя. */
-export function weekDayStates(nowIso, lastSessionAt) {
+export function weekDayStates(nowIso, lastSessionAt, cfg) {
   const today = dayKey(nowIso);
-  return weekDays(today).map(day => ({
+  return weekDays(today, cfg).map(day => ({
     day,
     today: day === today,
     future: day > today,
@@ -48,7 +49,8 @@ export function weekDayStates(nowIso, lastSessionAt) {
  * не знал о свежих итогах): между at и recordedAt есть итоги. Такие записи не учитываются.
  */
 export function lateBackdated(list) {
-  const sessions = list.filter(e => e.type === 'session').map(e => Date.parse(e.at));
+  // только старые итоги (без календарной недели): с календарными поздняя запись идёт в «дозаработано»
+  const sessions = list.filter(e => e.type === 'session' && !e.week).map(e => Date.parse(e.at));
   const late = new Set();
   for (const e of list) {
     if (!e.backdated || !e.recordedAt) continue;
