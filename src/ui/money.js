@@ -7,6 +7,7 @@ import { SOURCE } from './labels.js';
 import { advanceSheet, incomeSheet, spendSheet, withdrawSheet } from './money-sheets.js';
 import { closeSum, closeWeek, pendingIncomes, pendingRequests, pendingSpends, spendLabel, weekOverdue, weekRange, weekSum } from './queries.js';
 import { render } from './render.js';
+import { weekRulesBtn } from './week-rules.js';
 import { sessionView, startSession } from './session.js';
 
 export function moneyView() {
@@ -18,7 +19,7 @@ export function moneyView() {
   const cw = closeWeek(), c = cw ? closeSum(cw) : weekSum();   // «если подвести сейчас» — за ту неделю, что закрываем
   return h('main', { class: 'wrap' },
     h('section', { class: 'panel accent' },
-      h('div', { class: 'top' }, h('h2', {}, 'Неделя ' + K.weekLabel(w)), h('span', { class: 'small muted' }, w.dayNo ? 'идёт день ' + w.dayNo : 'начнётся ' + dlabel(w.from))),
+      h('div', { class: 'top' }, h('div', { class: 'titlerow' }, h('h2', {}, 'Неделя ' + K.weekLabel(w)), weekRulesBtn()), h('span', { class: 'small muted' }, w.dayNo ? 'идёт день ' + w.dayNo : 'начнётся ' + dlabel(w.from))),
       weekOverdue() ? h('p', { class: 'small warnc' }, 'Неделя ' + K.weekLabel(closeWeek()) + ' не закрыта — итоги будут за неё.') : null,
       h('p', { class: 'num' }, 'Если подвести итоги сейчас: база ' + dram(state.config.weeklyBase) + ' + фишки ' + c.payable + ' × ' + state.config.chipPrice + ' = ', h('b', {}, dram(state.config.weeklyBase + c.payable * state.config.chipPrice))),
       closeWeek() ? h('button', { class: 'primary big-btn', type: 'button', onclick: startSession }, 'Подвести итоги недели ' + K.weekLabel(closeWeek())) :

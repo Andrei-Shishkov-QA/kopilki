@@ -8,6 +8,7 @@ import { closeSum, closeWeek, pendingIncomes, pendingRequests, pendingSpends, sp
 import { render } from './render.js';
 import { finishSession, stepGive } from './session-give.js';
 import { draftJars } from './session-jars.js';
+import { weekRulesBtn } from './week-rules.js';
 
 // ------------------------------------------------------------ сессия
 export function startSession() {
@@ -63,7 +64,7 @@ export function stepIncome(nav) {
   const total = cfg.weeklyBase + paid * cfg.chipPrice + (late.money || 0) + extra;
   return h('div', { class: 'stack' },
     h('section', { class: 'panel' },
-      h('h2', {}, 'Неделя ' + K.weekLabel(w)),
+      h('div', { class: 'titlerow' }, h('h2', {}, 'Неделя ' + K.weekLabel(w)), weekRulesBtn()),
       w.to >= S.localIso().slice(0, 10) ? h('p', { class: 'small muted' }, 'Неделя ещё идёт. Фишки, заработанные после итогов, не пропадут — доплатятся в следующих итогах.') : null,
       h('div', { class: 'kv big-kv' }, h('span', {}, 'Карманные на неделю'), h('span', {}, dram(cfg.weeklyBase))),
       choice('holiday', [[false, 'Обычная неделя'], [true, 'Каникулы']], !!draft.holiday, v => { draft.holiday = v; saveDraft(); render(); }),

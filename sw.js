@@ -83,6 +83,7 @@ const FILES = [
   'src/ui/settings.js',
   'src/ui/setup.js',
   'src/ui/task-editor.js',
+  'src/ui/week-rules.js',
   'src/ui/weeks.js',
   'src/version.js',
   'vendor/firebase.js',

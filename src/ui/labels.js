@@ -59,7 +59,7 @@ export function configText(p) {
   }).join(', ');
 }
 
-export function DOCNAME(key) { return key === 'help' ? '«Как пользоваться»' : String(key).startsWith('jar.') ? 'правила копилки «' + (JNAME[key.slice(4)] || key) + '»' : key; }
+export function DOCNAME(key) { return key === 'help' ? '«Как пользоваться»' : key === 'weeks' ? '«Как считаются недели»' : String(key).startsWith('jar.') ? 'правила копилки «' + (JNAME[key.slice(4)] || key) + '»' : key; }
 
 /** Названия копилок: свои из настроек (config.jars) или обычные. */
 export const JNAME = new Proxy({}, { get: (_, k) => K.jarName(state.config, k) });
