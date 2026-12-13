@@ -30,6 +30,7 @@ export function createStore() {
   let cloud = new Map();          // записи из базы
   let archive = new Map();        // записи из архивных пачек
   let loaded = false, fromCache = true, hasPending = false;
+  let pendingSince = 0;           // с какого момента записи ждут подтверждения базы
   let lastError = '';
   let unsub = [];
   // демо: записи живут только в sessionStorage этой вкладки
@@ -54,6 +55,8 @@ export function createStore() {
     const online = typeof navigator === 'undefined' || navigator.onLine !== false;
     if (!online) return { mode, level: 'bad', text: hasPending ? 'Нет интернета. Записи на телефоне, отправятся сами' : 'Нет интернета. Показана копия с телефона' };
     if (!loaded) return { mode, level: 'wait', text: 'Загружаю…' };
+    // на iPhone связь с базой иногда «засыпает»: записи лежат на телефоне и ждут. Перезапуск безопасен — очередь хранится на телефоне
+    if (hasPending && pendingSince && Date.now() - pendingSince > 20000) return { mode, level: 'bad', text: 'Отправка задерживается. Нажмите, чтобы переподключиться', stuck: true };
     if (hasPending) return { mode, level: 'wait', text: 'Отправляю записи…' };
     return { mode, level: 'ok', text: 'Синхронизировано' };
   }
@@ -70,6 +73,7 @@ export function createStore() {
       cloud = new Map();
       for (const d of snap.docs) cloud.set(d.id, d.data());
       hasPending = snap.metadata.hasPendingWrites;
+      if (!hasPending) pendingSince = 0; else if (!pendingSince) { pendingSince = Date.now(); setTimeout(emit, 21000); }
       fromCache = snap.metadata.fromCache;
       if (!fromCache) { evDone.v = true; mark(); lastError = ''; }
       saveCache(); emit();

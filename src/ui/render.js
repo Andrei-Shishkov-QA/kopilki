@@ -80,7 +80,7 @@ export function topBar() {
   return h('div', { class: 'wrap', style: 'padding-bottom:0' },
     isAdmin() ? h('div', { class: 'adminbar' }, h('a', { href: '#settings', class: 'adminlink' }, 'Режим настройки ›'), h('button', { type: 'button', class: 'small', onclick: () => { setAdmin(false); render(); toast('Режим настройки выключен'); } }, 'Выключить')) : null,
     h('div', { class: 'top' },
-      h('div', { class: 'stack', style: 'gap:2px' }, h('div', { class: 'titlerow' }, h('h1', {}, 'Копилки ' + kid('gen')), h('button', { type: 'button', class: 'hint-i', 'aria-label': 'Как пользоваться', onclick: helpSheet }, 'i')), h('span', { class: 'pill ' + status.level, role: 'status' }, status.text)),
+      h('div', { class: 'stack', style: 'gap:2px' }, h('div', { class: 'titlerow' }, h('h1', {}, 'Копилки ' + kid('gen')), h('button', { type: 'button', class: 'hint-i', 'aria-label': 'Как пользоваться', onclick: helpSheet }, 'i')), status.stuck ? h('button', { type: 'button', class: 'pill ' + status.level, role: 'status', onclick: () => location.reload() }, status.text) : h('span', { class: 'pill ' + status.level, role: 'status' }, status.text)),
       h('div', { class: 'who' },
         h('span', { class: 'tag' }, who(user)),
         h('button', { class: 'ghost small', type: 'button', onclick: () => { setUser(null); try { localStorage.removeItem(USER_KEY); } catch (e) { /* ignore */ } render(); } }, 'Сменить'))));
