@@ -12,9 +12,11 @@ export function processSession(state, ev) {
   const cur = ' ' + family(cfg).currency;
   const k = state.sessionIndex + 1;
   const holiday = ev.holiday != null ? !!ev.holiday : isHoliday(cfg, ev.at);
-  const prop = weekProportion(cfg, holiday);
+  // allToWallet: всё заработанное — в кошелёк, без деления по копилкам и без «мелочи» (для начала, пока ребёнок не готов делить)
+  const allToWallet = !!ev.allToWallet;
+  const prop = allToWallet ? { bank: 0, goals: 0, others: 0, wallet: 100 } : weekProportion(cfg, holiday);
   const r = {
-    id: ev.id, index: k, at: ev.at, by: ev.by, holiday, proportion: prop,
+    id: ev.id, index: k, at: ev.at, by: ev.by, holiday, allToWallet, proportion: prop,
     give: { wallet: 0, goals: 0, others: 0, bank: 0 }, // сколько монетами раскладывается в каждую копилку (bank — сын отдаёт папе)
     take: { goals: 0, others: 0, wallet: 0 },     // сколько сын отдаёт родителям из копилки (за покупки)
     bank: { interest: 0, deposits: 0, withdrawn: 0, paid: [], rejected: [] },
@@ -188,7 +190,10 @@ export function processSession(state, ev) {
   // банк — только запись
   r.give.bank += creditBank(state, split.bank, k, 'deposit');
   r.bank.deposits += split.bank;
-  if (overMoney > 0) {
+  if (overMoney > 0 && allToWallet) {
+    addLedger(state, 'in', 'chipsOver', overMoney);
+    state.wallet.cash += overMoney; r.give.wallet += overMoney;
+  } else if (overMoney > 0) {
     addLedger(state, 'in', 'chipsOver', overMoney);
     r.give.bank += creditBank(state, overMoney, k, 'overChips');
     r.bank.deposits += overMoney;
@@ -201,7 +206,10 @@ export function processSession(state, ev) {
   r.give.others += creditJar(state, state.others, split.others);
   // кошелёк с учётом аванса
   const advance = state.week.advances.reduce((s, a) => s + int(a.amount, 'аванс'), 0);
-  state.wallet.tail += split.wallet - advance;
+  if (allToWallet && split.wallet - advance > 0) {
+    // выдаём ровно, любыми монетами (80 = 50 + 20 + 10)
+    state.wallet.cash += split.wallet - advance; r.give.wallet += split.wallet - advance;
+  } else state.wallet.tail += split.wallet - advance;
   if (state.wallet.tail >= cfg.coinStep) {
     const hand = Math.floor(state.wallet.tail / cfg.coinStep) * cfg.coinStep;
     state.wallet.tail -= hand; state.wallet.cash += hand; r.give.wallet += hand;

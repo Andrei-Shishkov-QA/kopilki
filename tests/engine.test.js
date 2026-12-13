@@ -36,6 +36,17 @@ test('600 драм делятся 120/150/30/300', () => {
   assert.strictEqual(s.others.tail, 30);
   assert.strictEqual(K.bankTotal(s), 120);
 });
+test('Всё в кошелёк: база 0 + 8 фишек = 80 целиком на руки, без мелочи', () => {
+  const chips = [1, 2, 3, 4, 5, 6, 7, 8].map(i => ev('chip', after(1, 1, '1' + i + ':00'), { habitId: 'meal', n: 1 }));
+  const list = [setup({ bank: 600 }, { config: { weeklyBase: 0, weeklyChipLimit: 30 } }), ev('habit', '2026-11-14T10:01:00+04:00', { habit: { ...HABITS[0], dailyMax: 0 } }), ...chips, ev('session', sat(2), { allToWallet: true })];
+  const s = run(list);
+  const r = s.sessions[0];
+  assert.strictEqual(r.income.chipMoney, 80);
+  assert.deepStrictEqual(r.give, { wallet: 80, goals: 0, others: 0, bank: 0 });
+  assert.strictEqual(s.wallet.cash, 80); assert.strictEqual(s.wallet.tail, 0);
+  assert.strictEqual(s.goals.tail + s.others.tail + s.bank.tail, 0);
+  assert.strictEqual(K.bankTotal(s), 600);
+});
 test('Хвостик «Для других» дорастает до 50', () => {
   const s = run([setup(), session(1), session(2)]);
   assert.strictEqual(s.sessions[1].give.others, 50);

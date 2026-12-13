@@ -9,8 +9,8 @@ export function sessionLines(r, state) {
   const ct = v => coinsText(v, cl);
   const inc = r.income;
   L.push('Доход недели: база ' + inc.base + ' + фишки ' + inc.chips + '×' + state.config.chipPrice + ' = ' + inc.chipMoney + (inc.found ? ' + найденные ' + inc.found : '') + (inc.other ? ' + прочее ' + inc.other : '') + ' = ' + inc.normal + cur + '.');
-  L.push('Деление' + (r.holiday ? ' (каникулы)' : '') + ': банк ' + r.split.bank + ', цели ' + r.split.goals + ', для других ' + r.split.others + ', кошелёк ' + r.split.wallet + '.');
-  if (inc.overChips) L.push('Максимум недели! Сверх лимита ' + inc.overChips + ' ф. за полцены = ' + inc.overMoney + cur + ' — сразу в банк.');
+  L.push(r.allToWallet ? 'Без деления: всё в кошелёк (' + r.split.wallet + ').' : 'Деление' + (r.holiday ? ' (каникулы)' : '') + ': банк ' + r.split.bank + ', цели ' + r.split.goals + ', для других ' + r.split.others + ', кошелёк ' + r.split.wallet + '.');
+  if (inc.overChips) L.push('Максимум недели! Сверх лимита ' + inc.overChips + ' ф. за полцены = ' + inc.overMoney + cur + (r.allToWallet ? ' — в кошелёк.' : ' — сразу в банк.'));
   if (r.gift) L.push('Подарки ' + r.gift.total + ': в цели ' + r.gift.goals + ', в кошелёк ' + r.gift.wallet + ', в банк ' + r.gift.bank + '.');
   if (r.advance) L.push('Аванс в понедельник: ' + r.advance + cur + ' уже выдан.');
   L.push('В банк ' + kid.name + ' отдаёт родителям ' + r.give.bank + ' (' + ct(r.give.bank) + '). Выдать наличными: кошелёк ' + r.give.wallet + ' (' + ct(r.give.wallet) + '), цели ' + r.give.goals + ' (' + ct(r.give.goals) + '), для других ' + r.give.others + ' (' + ct(r.give.others) + ').');

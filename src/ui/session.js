@@ -11,7 +11,8 @@ import { finishSession, stepGive } from './session-give.js';
 // ------------------------------------------------------------ сессия
 export function startSession() {
   const c = weekSum();
-  setDraft({ step: 1, holiday: K.isHoliday(state.config, S.localIso()), tokens: c.payable + (c.overflow || 0), count: {}, goalsShortfall: 'theft', withdraw: [] });
+  const last = state.sessions[state.sessions.length - 1];
+  setDraft({ step: 1, allToWallet: !!(last && last.allToWallet), holiday: K.isHoliday(state.config, S.localIso()), tokens: c.payable + (c.overflow || 0), count: {}, goalsShortfall: 'theft', withdraw: [] });
   saveDraft(); go('money'); render();
 }
 
@@ -20,7 +21,7 @@ export function cancelSession() { setDraft(null); saveDraft(); render(); }
 export function draftEvent() {
   const count = {};
   for (const k of ['wallet', 'goals', 'others']) if (draft.count[k] != null && draft.count[k] !== '') count[k] = Number(draft.count[k]);
-  return { id: 'preview', seq: Date.now() * 100 + 99, type: 'session', at: S.localIso(), by: user, holiday: draft.holiday, tokens: Number(draft.tokens) || 0, count, goalsShortfall: draft.goalsShortfall, withdrawRequests: draft.withdraw };
+  return { id: 'preview', seq: Date.now() * 100 + 99, type: 'session', at: S.localIso(), by: user, holiday: draft.holiday, allToWallet: !!draft.allToWallet, tokens: Number(draft.tokens) || 0, count, goalsShortfall: draft.goalsShortfall, withdrawRequests: draft.withdraw };
 }
 
 export function preview() {
@@ -59,6 +60,9 @@ export function stepIncome(nav) {
       h('h2', {}, 'База'),
       h('div', { class: 'kv big-kv' }, h('span', {}, 'Карманные на неделю'), h('span', {}, dram(cfg.weeklyBase))),
       choice('holiday', [[false, 'Обычная неделя'], [true, 'Каникулы']], !!draft.holiday, v => { draft.holiday = v; saveDraft(); render(); }),
+      h('span', { class: 'label' }, 'Как раздать'),
+      choice('a2w', [[false, 'По 4 копилкам'], [true, 'Всё в кошелёк']], !!draft.allToWallet, v => { draft.allToWallet = v; saveDraft(); render(); }),
+      draft.allToWallet ? h('p', { class: 'small muted' }, 'Всё заработанное — в кошелёк, тратить. Без деления и без мелочи: выдаём ровно столько, сколько заработал' + gx('', 'а') + '. Копилки не меняются.') :
       h('p', { class: 'small muted' }, draft.holiday ? 'Каникулы: в кошелёк идёт только ' + cfg.holidayWalletPct + '%, остальное — в копилки.' : 'Обычная неделя: в кошелёк ' + cfg.proportion.wallet + '%, остальное — в копилки.')),
     h('section', { class: 'panel' },
       h('h2', {}, 'Фишки'),
@@ -74,7 +78,7 @@ export function stepIncome(nav) {
         h('p', { class: 'small muted' }, 'Подарки, найденные деньги. Если не было — пропустите.'),
       gifts ? h('p', { class: 'small muted' }, 'Подарки делятся по своему правилу: 80% в цели, 20% в кошелёк (не больше 500), остальное в банк.') : null),
     h('section', { class: 'panel total' },
-      h('div', { class: 'kv big-kv' }, h('span', {}, 'Итого к делению'), h('span', {}, dram(total))),
+      h('div', { class: 'kv big-kv' }, h('span', {}, draft.allToWallet ? 'Итого в кошелёк' : 'Итого к делению'), h('span', {}, dram(total))),
       gifts ? h('div', { class: 'kv' }, h('span', {}, 'И подарки отдельно'), h('span', {}, dram(gifts))) : null,
       overMoney ? h('div', { class: 'kv' }, h('span', {}, 'И сверх максимума — в банк'), h('span', {}, dram(overMoney))) : null),
     nav);
