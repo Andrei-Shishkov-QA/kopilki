@@ -5,6 +5,7 @@ import { amountInput, cur, dram, fmt, h, plural, readAmount, sheet, toast } from
 import { goalsPanel } from './money.js';
 import { render } from './render.js';
 import { draftEvent, preview } from './session.js';
+import { jarsPicker } from './session-jars.js';
 
 export function stepGive(nav) {
   const { report: r } = preview();
@@ -28,6 +29,12 @@ export function stepGive(nav) {
   const after = r.after;
   const tailNow = { bank: after.bankTail || 0, goals: after.goalsTail, others: after.othersTail, wallet: after.walletTail };
   return h('div', { class: 'stack' },
+    h('section', { class: 'panel talk' },
+      h('h2', {}, 'Поговорить с ' + kid('ins')),
+      r.income.overChips ? h('p', { class: 'maxbadge' }, 'Максимум недели!') : null,
+      h('p', {}, gx('За неделю ты получил ', 'За неделю ты получила '), h('b', {}, dram(earned)), ': карманные ' + dram(r.income.base) + ', за ' + r.income.chips + ' ' + plural(r.income.chips, 'фишку', 'фишки', 'фишек') + ' ' + dram(r.income.chipMoney) + (r.income.overChips ? ', и ещё ' + r.income.overChips + ' сверх максимума за полцены — ' + dram(r.income.overMoney) + (r.bank.overChips ? ' сразу в банк' : '') : '') + (gift.total ? ', подарки ' + dram(gift.total) : '') + (r.income.found + r.income.other ? ', другое ' + dram(r.income.found + r.income.other) : '') + '.'),
+      h('p', {}, 'Вот твои деньги — ' + dram(earned) + '. Давай решим, куда их разложить.')),
+    h('section', { class: 'panel' }, h('h2', {}, 'Куда раскладываем?'), jarsPicker()),
     h('section', { class: 'panel total' },
       h('div', { class: 'kv big-kv' }, h('span', {}, 'Дайте ' + kid('dat') + ' монетами'), h('span', {}, dram(coinsAll))),
       one ? h('p', { class: 'small' }, 'Всё — в «' + jn(one) + '»' + (one === 'wallet' ? ', тратить' : '') + '. Делить не нужно.' + (one === 'bank' ? ' ' + gx('Он отдаёт', 'Она отдаёт') + ' монеты вам.' : '')) :
@@ -35,9 +42,7 @@ export function stepGive(nav) {
       take ? h('p', { class: 'small' }, 'И заберите у ' + kid('gen') + ' за покупки ' + dram(take) + '. Можно просто зачесть: выдать на ' + dram(Math.max(0, cashOut - take)) + ' меньше.') : null,
       one ? null : h('p', { class: 'small muted' }, 'Мелочь меньше ' + state.config.coinStep + ' ' + cur() + ' приложение запоминает и добавит позже.')),
     h('section', { class: 'panel talk' },
-      h('h2', {}, 'Поговорить с ' + kid('ins')),
-      r.income.overChips ? h('p', { class: 'maxbadge' }, 'Максимум недели!') : null,
-      h('p', {}, gx('За неделю ты получил ', 'За неделю ты получила '), h('b', {}, dram(earned)), ': карманные ' + dram(r.income.base) + ', за ' + r.income.chips + ' ' + plural(r.income.chips, 'фишку', 'фишки', 'фишек') + ' ' + dram(r.income.chipMoney) + (r.income.overChips ? ', и ещё ' + r.income.overChips + ' сверх максимума за полцены — ' + dram(r.income.overMoney) + (r.bank.overChips ? ' сразу в банк' : '') : '') + (gift.total ? ', подарки ' + dram(gift.total) : '') + (r.income.found + r.income.other ? ', другое ' + dram(r.income.found + r.income.other) : '') + '.'),
+      h('h2', {}, 'Сколько в каждую'),
       one ? h('p', {}, 'Вот ' + dram(coinsAll) + '. Это всё — в «' + jn(one) + '»' + (one === 'wallet' ? ', можно тратить в буфете.' : '.')) : h('p', {}, 'Вот ' + dram(coinsAll) + ' монетами. Разложи:'),
       one ? null : h('div', { class: 'kvs' },
         sel.map(k => [k, jn(k)]).map(([k, t]) =>

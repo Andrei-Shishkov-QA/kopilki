@@ -139,3 +139,4 @@ input.lockin { pointer-events: none; color: var(--muted); background: color-mix(
 .seg.multi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border: 0; overflow: visible; }
 .seg.multi button { border: 1px solid var(--line); border-radius: 10px; }
 .seg.multi button + button { border-left: 1px solid var(--line); }
+.seg.multi button.off { color: var(--muted, #888); border-style: dashed; }

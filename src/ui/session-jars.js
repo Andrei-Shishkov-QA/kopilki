@@ -34,13 +34,10 @@ export function jarsPicker() {
     draft.jars = sel.includes(k) ? sel.filter(x => x !== k) : ALL.filter(x => sel.includes(x) || x === k);
     saveDraft(); render();
   };
-  const shown = ALL.filter(k => K.jarOn(cfg, k) || sel.includes(k));
-  const off = ALL.filter(k => !shown.includes(k));
   return h('div', { class: 'stack' },
-    h('span', { class: 'label' }, 'По каким копилкам раскладываем'),
-    h('div', { class: 'seg multi' }, shown.map(k => h('button', { type: 'button', role: 'checkbox', 'aria-checked': String(sel.includes(k)), onclick: () => toggle(k) }, K.jarName(cfg, k)))),
+    h('div', { class: 'seg multi' }, ALL.map(k => h('button', { type: 'button', role: 'checkbox', class: K.jarOn(cfg, k) ? null : 'off', 'aria-checked': String(sel.includes(k)), onclick: () => toggle(k) }, K.jarName(cfg, k), K.jarOn(cfg, k) ? null : h('small', {}, ' · выкл.')))),
     h('p', { class: 'small muted' }, sel.length === 1
       ? 'Всё — в «' + K.jarName(cfg, sel[0]) + '». Ровно, без мелочи: выдаём столько, сколько заработано.'
       : 'Доли этой недели: ' + sel.map(k => K.jarName(cfg, k) + ' ' + Math.round(prop[k]) + '%').join(' · ') + '.'),
-    off.length ? h('p', { class: 'small muted' }, 'Выключены в настройках: ', off.flatMap((k, i) => [i ? ', ' : '', h('a', { href: '#', onclick: e => { e.preventDefault(); turnOn(k); } }, K.jarName(cfg, k))])) : null);
+    ALL.some(k => !K.jarOn(cfg, k)) ? h('p', { class: 'small muted' }, '«Выкл.» — копилка пока не используется. Нажмите на неё, чтобы включить.') : null);
 }
