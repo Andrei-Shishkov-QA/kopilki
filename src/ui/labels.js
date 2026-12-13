@@ -61,7 +61,8 @@ export function configText(p) {
 
 export function DOCNAME(key) { return key === 'help' ? '«Как пользоваться»' : String(key).startsWith('jar.') ? 'правила копилки «' + (JNAME[key.slice(4)] || key) + '»' : key; }
 
-export const JNAME = { bank: 'Банк', goals: 'Цели', others: 'Для других', wallet: 'Кошелёк' };
+/** Названия копилок: свои из настроек (config.jars) или обычные. */
+export const JNAME = new Proxy({}, { get: (_, k) => K.jarName(state.config, k) });
 
 export const SOURCE = { gift: 'подарок', found: 'найденные', other: 'прочее' };
 

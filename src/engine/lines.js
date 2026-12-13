@@ -1,6 +1,7 @@
 // Движок: человеческий текст отчёта об итогах недели.
 import { JAR_NAMES, coinList, coinsText } from './config.js';
 import { family } from './family.js';
+import { jarName } from './jars.js';
 
 /** Человеческий текст отчёта для мастера сессии. */
 export function sessionLines(r, state) {
@@ -9,7 +10,9 @@ export function sessionLines(r, state) {
   const ct = v => coinsText(v, cl);
   const inc = r.income;
   L.push('Доход недели: база ' + inc.base + ' + фишки ' + inc.chips + '×' + state.config.chipPrice + ' = ' + inc.chipMoney + (inc.found ? ' + найденные ' + inc.found : '') + (inc.other ? ' + прочее ' + inc.other : '') + ' = ' + inc.normal + cur + '.');
-  L.push(r.allToWallet ? 'Без деления: всё в кошелёк (' + r.split.wallet + ').' : 'Деление' + (r.holiday ? ' (каникулы)' : '') + ': банк ' + r.split.bank + ', цели ' + r.split.goals + ', для других ' + r.split.others + ', кошелёк ' + r.split.wallet + '.');
+  const sel = r.jars || ['bank', 'goals', 'others', 'wallet'];
+  if (sel.length < 4) L.push((sel.length === 1 ? 'Без деления: всё в «' : 'Только по копилкам «') + sel.map(k => jarName(state.config, k)).join('», «') + '»: ' + sel.map(k => r.split[k]).join(' / ') + '.');
+  else L.push('Деление' + (r.holiday ? ' (каникулы)' : '') + ': банк ' + r.split.bank + ', цели ' + r.split.goals + ', для других ' + r.split.others + ', кошелёк ' + r.split.wallet + '.');
   if (inc.overChips) L.push('Максимум недели! Сверх лимита ' + inc.overChips + ' ф. за полцены = ' + inc.overMoney + cur + (r.allToWallet ? ' — в кошелёк.' : ' — сразу в банк.'));
   if (r.gift) L.push('Подарки ' + r.gift.total + ': в цели ' + r.gift.goals + ', в кошелёк ' + r.gift.wallet + ', в банк ' + r.gift.bank + '.');
   if (r.advance) L.push('Аванс в понедельник: ' + r.advance + cur + ' уже выдан.');

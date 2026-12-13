@@ -7,6 +7,7 @@ import { calc } from './kid.js';
 import { render } from './render.js';
 import { holidayPanel } from './settings-extra.js';
 import { fold, lockField } from './settings-fold.js';
+import { JK, jarsBase, jarsPatch, jarsRows } from './settings-jars.js';
 import { familyDirty, familyPanel, familyPatch, familyReset } from './settings-family.js';
 
 // ------------------------------------------------------------ настройки (одна страница, режим настройки)
@@ -21,6 +22,7 @@ export function settingsBase() {
     bonusWeek: cfg.bonus.perWeekPct, bonusMax: cfg.bonus.maxPct, topUp: cfg.topUpMaxPct,
     giftGoals: cfg.gift.goalsPct, giftWallet: cfg.gift.walletMax, walletCap: cfg.walletCap,
     coinStep: cfg.coinStep, coinList: K.coinList(cfg).join(', '),
+    ...jarsBase(cfg),
   };
 }
 
@@ -90,6 +92,7 @@ export function settingsView() {
     if (!d.length) return;
     const fam = familyDirty() ? familyPatch() : null;
     if (fam && fam.error) { toast(fam.error); return; }
+    if (!JK.some(k => sd['jOn_' + k])) { toast('Должна быть включена хотя бы одна копилка'); return; }
     const cfgKeys = d.filter(k => k !== 'family');
     let ok = true;
     if (cfgKeys.length) {
@@ -100,6 +103,7 @@ export function settingsView() {
         bonus: { perWeekPct: sd.bonusWeek, maxPct: sd.bonusMax },
         gift: { goalsPct: sd.giftGoals, walletMax: sd.giftWallet },
         coinStep: sd.coinStep, coinList: K.coinList({ coinList: parseCoins(sd.coinList) }),
+        jars: jarsPatch(sd),
       };
       if (fam) patch.family = fam.family;
       ok = !!add('config', { patch });
@@ -109,6 +113,7 @@ export function settingsView() {
   const HINTS = {
     money: 'Главная цифра — сколько ' + kid() + ' получает **на руки** в неделю (кошелёк).\nИз неё приложение само считает базу: на руки ÷ доля кошелька.\nНиже — весь бюджет недели: база + фишки на максимуме. Период расчёта — 4 недели.',
     chips: 'Цена фишки — сколько ' + cur() + ' стоит одна фишка.\nЛимит в неделю — сколько фишек оплачивается полностью, вместе с бонусными.\nСверх лимита: каждая лишняя фишка — за полцены, сразу в банк.\nБонусных в неделю — за особые случаи, не из списка дел.',
+    jars: 'Какие копилки есть у ' + kid('gen') + ' и как они называются.\nВыключенная копилка не видна на главной, на экране ребёнка и в итогах недели. Деньги в ней не пропадают: пока там что-то лежит, она видна с пометкой «выкл.».\nДоли делятся только между копилками, по которым раскладываете неделю: например, кошелёк 50% и цели 25% → 67% и 33%.\nНа итогах недели можно выбрать копилки только на эту неделю.',
     shares: 'Как делятся деньги недели по копилкам. Кошелёк — сколько осталось до 100%, считается сам.\nНа каникулах в кошелёк идёт меньше (своя доля), остальное — в копилки в тех же пропорциях.',
     bank: 'Проценты начисляются на первых итогах нового месяца и не больше чем с указанной суммы.\nКаждый взнос лежит указанное число недель, потом его можно снять.\nСнять — заявкой заранее, от минимума шагом 100.',
     goals: 'Бонус за терпение: каждая монетка в целях растёт на указанный % в неделю, до максимума. Родители добавляют бонус в день покупки цели.\nДоплата: если до цены не хватает не больше указанного % — родители могут доплатить.',
@@ -131,6 +136,7 @@ export function settingsView() {
     group('money', 'Деньги на неделю', 'money', 'На руки ' + dram(sd.onHand) + ' · весь бюджет ' + dram(c0.week), num('onHand', 'На руки в неделю, ' + cur()), calc),
     group('chips', 'Фишки', 'chips', dram(sd.chipPrice) + ', до ' + sd.weeklyChipLimit + ' в неделю · бонусы ' + (sd.weeklyBonusChipLimit == null ? 'без лимита' : 'до ' + sd.weeklyBonusChipLimit),
       h('div', { class: 'grid2' }, num('chipPrice', 'Цена фишки, ' + cur()), num('weeklyChipLimit', 'Лимит в неделю'), num('weeklyBonusChipLimit', 'Бонусных в неделю', 'Пусто — без лимита', true))),
+    group('jars', 'Копилки', 'jars', JK.filter(k => sd['jOn_' + k]).map(k => sd['jName_' + k] || K.JAR_NAMES[k]).join(' · '), jarsRows(sd, admin, () => drawBar())),
     group('shares', 'Доли копилок, %', 'shares', 'Банк ' + sd.pBank + ' · Цели ' + sd.pGoals + ' · Для других ' + sd.pOthers + ' · Кошелёк ' + sd.pWallet,
       h('div', { class: 'grid2' }, num('pBank', 'Банк'), num('pGoals', 'Цели'), num('pOthers', 'Для других'), walletIn.field, num('holiday', 'Кошелёк на каникулах'))),
     group('bank', 'Банк', 'bank', sd.rate + '% в месяц · лежит ' + sd.lock + ' нед. · снять от ' + dram(sd.minW),

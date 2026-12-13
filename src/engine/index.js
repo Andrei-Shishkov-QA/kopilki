@@ -13,3 +13,4 @@ export { replay, conservation } from './replay.js';
 export { canBuyNow, patienceForecast, weeksToSave, expectedCash, habitProgress } from './forecast.js';
 export { CLOCK_LIMIT_MS, clockSkew, offsetOf, usualOffset, offsetMinutes, isoAt } from './clock.js';
 export { DEFAULT_FAMILY, nameForms, family, activePeople, personName, money } from './family.js';
+export { jarOn, jarsOn, jarName, sessionJars, pickProportion, splitKeys } from './jars.js';

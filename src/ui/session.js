@@ -7,12 +7,12 @@ import { pendingItem, requestItem } from './money.js';
 import { pendingIncomes, pendingRequests, pendingSpends, spendLabel, weekSum } from './queries.js';
 import { render } from './render.js';
 import { finishSession, stepGive } from './session-give.js';
+import { draftJars, jarsPicker } from './session-jars.js';
 
 // ------------------------------------------------------------ сессия
 export function startSession() {
   const c = weekSum();
-  const last = state.sessions[state.sessions.length - 1];
-  setDraft({ step: 1, allToWallet: !!(last && last.allToWallet), holiday: K.isHoliday(state.config, S.localIso()), tokens: c.payable + (c.overflow || 0), count: {}, goalsShortfall: 'theft', withdraw: [] });
+  setDraft({ step: 1, jars: K.jarsOn(state.config), holiday: K.isHoliday(state.config, S.localIso()), tokens: c.payable + (c.overflow || 0), count: {}, goalsShortfall: 'theft', withdraw: [] });
   saveDraft(); go('money'); render();
 }
 
@@ -21,7 +21,7 @@ export function cancelSession() { setDraft(null); saveDraft(); render(); }
 export function draftEvent() {
   const count = {};
   for (const k of ['wallet', 'goals', 'others']) if (draft.count[k] != null && draft.count[k] !== '') count[k] = Number(draft.count[k]);
-  return { id: 'preview', seq: Date.now() * 100 + 99, type: 'session', at: S.localIso(), by: user, holiday: draft.holiday, allToWallet: !!draft.allToWallet, tokens: Number(draft.tokens) || 0, count, goalsShortfall: draft.goalsShortfall, withdrawRequests: draft.withdraw };
+  return { id: 'preview', seq: Date.now() * 100 + 99, type: 'session', at: S.localIso(), by: user, holiday: draft.holiday, jars: draftJars(), tokens: Number(draft.tokens) || 0, count, goalsShortfall: draft.goalsShortfall, withdrawRequests: draft.withdraw };
 }
 
 export function preview() {
@@ -60,10 +60,8 @@ export function stepIncome(nav) {
       h('h2', {}, 'База'),
       h('div', { class: 'kv big-kv' }, h('span', {}, 'Карманные на неделю'), h('span', {}, dram(cfg.weeklyBase))),
       choice('holiday', [[false, 'Обычная неделя'], [true, 'Каникулы']], !!draft.holiday, v => { draft.holiday = v; saveDraft(); render(); }),
-      h('span', { class: 'label' }, 'Как раздать'),
-      choice('a2w', [[false, 'По 4 копилкам'], [true, 'Всё в кошелёк']], !!draft.allToWallet, v => { draft.allToWallet = v; saveDraft(); render(); }),
-      draft.allToWallet ? h('p', { class: 'small muted' }, 'Всё заработанное — в кошелёк, тратить. Без деления и без мелочи: выдаём ровно столько, сколько заработал' + gx('', 'а') + '. Копилки не меняются.') :
-      h('p', { class: 'small muted' }, draft.holiday ? 'Каникулы: в кошелёк идёт только ' + cfg.holidayWalletPct + '%, остальное — в копилки.' : 'Обычная неделя: в кошелёк ' + cfg.proportion.wallet + '%, остальное — в копилки.')),
+      draft.holiday ? h('p', { class: 'small muted' }, 'Каникулы: в кошелёк меньше обычного (' + cfg.holidayWalletPct + '% при всех копилках), остальное — в копилки.') : null,
+      jarsPicker()),
     h('section', { class: 'panel' },
       h('h2', {}, 'Фишки'),
       c.atMax ? h('p', { class: 'maxbadge' }, 'Максимум недели!') : null,
@@ -71,16 +69,16 @@ export function stepIncome(nav) {
       field('Сколько жетонов ' + gx('принёс ', 'принесла ') + kid(), numInput('tokens', draft.tokens, 'Жетоны', v => { draft.tokens = v; saveDraft(); render(); }),
         tokens > all ? 'Жетонов больше, чем записей. Оплачиваются только ' + all + '.' : tokens < all ? 'Жетонов меньше, чем записей. Платим по жетонам: потерянный не восполняется.' : 'Совпадает с записями.'),
       h('div', { class: 'kv big-kv' }, h('span', {}, paid + ' × ' + cfg.chipPrice), h('span', {}, dram(paid * cfg.chipPrice))),
-      over ? h('div', { class: 'kv' }, h('span', {}, 'Сверх максимума: ' + over + ' × ' + (cfg.chipPrice / 2) + ' — сразу в банк'), h('span', {}, dram(overMoney))) : null),
+      over ? h('div', { class: 'kv' }, h('span', {}, 'Сверх максимума: ' + over + ' × ' + (cfg.chipPrice / 2) + (draftJars().includes('bank') ? ' — сразу в банк' : ' — вместе со всеми деньгами')), h('span', {}, dram(overMoney))) : null),
     h('section', { class: 'panel' },
       h('div', { class: 'top' }, h('h2', {}, 'Другие деньги'), h('button', { type: 'button', class: 'small', onclick: incomeSheet }, '+ Добавить')),
       inc.length ? h('div', { class: 'list' }, inc.map(e => pendingItem(e, dram(e.amount) + ' · ' + (SOURCE[e.source] || e.source) + (e.what ? ' · ' + e.what : '')))) :
         h('p', { class: 'small muted' }, 'Подарки, найденные деньги. Если не было — пропустите.'),
       gifts ? h('p', { class: 'small muted' }, 'Подарки делятся по своему правилу: 80% в цели, 20% в кошелёк (не больше 500), остальное в банк.') : null),
     h('section', { class: 'panel total' },
-      h('div', { class: 'kv big-kv' }, h('span', {}, draft.allToWallet ? 'Итого в кошелёк' : 'Итого к делению'), h('span', {}, dram(total))),
+      h('div', { class: 'kv big-kv' }, h('span', {}, draftJars().length === 1 ? 'Итого в «' + K.jarName(state.config, draftJars()[0]) + '»' : 'Итого к делению'), h('span', {}, dram(total))),
       gifts ? h('div', { class: 'kv' }, h('span', {}, 'И подарки отдельно'), h('span', {}, dram(gifts))) : null,
-      overMoney ? h('div', { class: 'kv' }, h('span', {}, 'И сверх максимума — в банк'), h('span', {}, dram(overMoney))) : null),
+      overMoney ? h('div', { class: 'kv' }, h('span', {}, draftJars().includes('bank') ? 'И сверх максимума — в банк' : 'И сверх максимума'), h('span', {}, dram(overMoney))) : null),
     nav);
 }
 

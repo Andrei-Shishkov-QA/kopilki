@@ -4,7 +4,8 @@ import { K, add, isAdmin, kid, state } from './core.js';
 import { amountInput, choice, dram, field, h, readAmount, sheet, toast } from './dom.js';
 import { render } from './render.js';
 
-const J = [['bank', 'Банк'], ['goals', 'Цели'], ['others', 'Для других'], ['wallet', 'Кошелёк']];
+// включённые копилки и те, где ещё есть деньги — с их названиями из настроек
+const jlist = () => ['bank', 'goals', 'others', 'wallet'].filter(k => K.jarOn(state.config, k) || have(k)).map(k => [k, K.jarName(state.config, k)]);
 const have = k => (k === 'bank' ? K.bankTotal(state) : K.jarTotal(state[k]));
 const coinsIn = k => (k === 'bank' ? K.bankTotal(state) : state[k].cash);   // монетами, без мелочи — как было в настройках
 
@@ -28,6 +29,7 @@ export function syncSheet() {
   sheet((box, close) => {
     if (needAdmin(box, close)) return;
     const ins = {};
+    const J = jlist();
     const fields = J.map(([k, t]) => { const el = h('input', { id: 'sync-' + k, type: 'number', inputmode: 'numeric', min: '0', 'aria-label': t }); el.value = coinsIn(k); ins[k] = el; return field(t, el); });
     box.append(h('h2', {}, 'Синк копилок'),
       h('p', { class: 'small muted' }, 'Впишите, сколько реально лежит **монетами** в каждой копилке. Мелочь при этом обнуляется. В журнале останется запись, её можно отменить.'.replace(/\*\*/g, '')),
@@ -48,12 +50,12 @@ export function transferSheet() {
     const amt = amountInput('tr-amount', 'Сколько переложить');
     const why = h('input', { id: 'tr-why', type: 'text', placeholder: 'Почему (останется в журнале)', 'aria-label': 'Причина' });
     const info = h('p', { class: 'small muted num' });
-    const upd = () => { info.textContent = 'В «' + J.find(x => x[0] === from)[1] + '» сейчас ' + dram(have(from)) + '.' + (from === to ? ' Выберите другую копилку «куда».' : ''); };
+    const upd = () => { info.textContent = 'В «' + jlist().find(x => x[0] === from)[1] + '» сейчас ' + dram(have(from)) + '.' + (from === to ? ' Выберите другую копилку «куда».' : ''); };
     upd();
     box.append(h('h2', {}, 'Переложить между копилками'),
       h('p', { class: 'small muted' }, 'Например, из целей в кошелёк, если так договорились. ' + kid() + ' перекладывает монеты сам.'),
-      h('span', { class: 'label' }, 'Откуда'), choice('tr-from', J, from, v => { from = v; upd(); }),
-      h('span', { class: 'label' }, 'Куда'), choice('tr-to', J, to, v => { to = v; upd(); }),
+      h('span', { class: 'label' }, 'Откуда'), choice('tr-from', jlist(), from, v => { from = v; upd(); }),
+      h('span', { class: 'label' }, 'Куда'), choice('tr-to', jlist(), to, v => { to = v; upd(); }),
       field('Сколько', amt), why, info,
       h('div', { class: 'row' }, h('button', { type: 'button', onclick: close }, 'Отмена'),
         h('button', { type: 'button', class: 'primary', onclick: () => {

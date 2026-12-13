@@ -47,6 +47,27 @@ test('Всё в кошелёк: база 0 + 8 фишек = 80 целиком н
   assert.strictEqual(s.goals.tail + s.others.tail + s.bank.tail, 0);
   assert.strictEqual(K.bankTotal(s), 600);
 });
+test('Копилки на выбор: 600 только в кошелёк и цели → 400/200, банк не трогается', () => {
+  const s = run([setup({ bank: 600 }), session(1, { jars: ['wallet', 'goals'] })]);
+  const r = s.sessions[0];
+  assert.deepStrictEqual(r.split, { bank: 0, goals: 200, others: 0, wallet: 400 });
+  assert.deepStrictEqual(r.give, { wallet: 400, goals: 200, others: 0, bank: 0 });
+  assert.strictEqual(K.bankTotal(s), 600);
+});
+test('Копилки на выбор: одна копилка «цели» — ровно, без мелочи', () => {
+  const s = run([setup(), session(1, { jars: ['goals'], skipBase: false })]);
+  assert.strictEqual(s.goals.cash, 600); assert.strictEqual(s.goals.tail, 0);
+});
+test('Выключенные копилки: лишнее из кошелька идёт только во включённые', () => {
+  const s = run([setup({ wallet: 1000 }, { config: { jars: { bank: { on: false }, others: { on: false } } } }), session(1, { jars: ['wallet', 'goals'] })]);
+  const o = s.sessions[0].overflow;
+  assert.ok(o && o.amount > 0); assert.strictEqual(o.bank, 0); assert.strictEqual(o.others, 0); assert.strictEqual(o.goals, o.amount);
+  assert.deepStrictEqual(K.jarsOn(s.config), ['goals', 'wallet']);
+});
+test('Название копилки из настроек', () => {
+  const s = run([setup({}, { config: { jars: { goals: { name: 'Велосипед' } } } })]);
+  assert.strictEqual(K.jarName(s.config, 'goals'), 'Велосипед'); assert.strictEqual(K.jarName(s.config, 'bank'), 'Банк');
+});
 test('Хвостик «Для других» дорастает до 50', () => {
   const s = run([setup(), session(1), session(2)]);
   assert.strictEqual(s.sessions[1].give.others, 50);

@@ -3,6 +3,7 @@ import { weekChipSummary } from './chips.js';
 import { family } from './family.js';
 import { JAR_NAMES, dayKey, int, isHoliday, monthKey, splitAmount, weekProportion } from './config.js';
 import { sessionLines } from './lines.js';
+import { jarsOn, pickProportion, putIn, sessionJars, splitKeys } from './jars.js';
 import { addBatch, addLedger, bankAvailable, bankTotal, creditBank, creditJar, debitJar, emptyWeek, jarTotal, quotePurchase, removeFromBatches, snapshot } from './state.js';
 
 // ---------------------------------------------------------------- сессия
@@ -12,11 +13,13 @@ export function processSession(state, ev) {
   const cur = ' ' + family(cfg).currency;
   const k = state.sessionIndex + 1;
   const holiday = ev.holiday != null ? !!ev.holiday : isHoliday(cfg, ev.at);
-  // allToWallet: всё заработанное — в кошелёк, без деления по копилкам и без «мелочи» (для начала, пока ребёнок не готов делить)
-  const allToWallet = !!ev.allToWallet;
-  const prop = allToWallet ? { bank: 0, goals: 0, others: 0, wallet: 100 } : weekProportion(cfg, holiday);
+  // по каким копилкам раскладываем эту неделю (поле jars; старое allToWallet = только кошелёк; нет поля — все четыре)
+  const jars = sessionJars(ev);
+  const single = jars.length === 1;          // одна копилка — выдаём ровно, без «мелочи»
+  const allToWallet = single && jars[0] === 'wallet';
+  const prop = pickProportion(weekProportion(cfg, holiday), jars);
   const r = {
-    id: ev.id, index: k, at: ev.at, by: ev.by, holiday, allToWallet, proportion: prop,
+    id: ev.id, index: k, at: ev.at, by: ev.by, holiday, jars, allToWallet, proportion: prop,
     give: { wallet: 0, goals: 0, others: 0, bank: 0 }, // сколько монетами раскладывается в каждую копилку (bank — сын отдаёт папе)
     take: { goals: 0, others: 0, wallet: 0 },     // сколько сын отдаёт родителям из копилки (за покупки)
     bank: { interest: 0, deposits: 0, withdrawn: 0, paid: [], rejected: [] },
@@ -185,48 +188,36 @@ export function processSession(state, ev) {
   const overMoney = Math.floor(overPaid * cfg.chipPrice / 2);
   r.income = { base, chips: chipsPaid, chipsRecorded: chipSum.recorded, chipSummary: chipSum, chipMoney, found: bySource.found, other: bySource.other, gift: bySource.gift, normal, overChips: overPaid, overMoney };
 
-  const split = splitAmount(normal, prop);
+  const advance = state.week.advances.reduce((s, a) => s + int(a.amount, 'аванс'), 0);
+  r.advance = advance;
+  // подарки: 80% в цели, 20% в кошелёк (не больше 500), остальное в банк — если эти три копилки выбраны; иначе делятся как обычные деньги
+  const giftRule = bySource.gift > 0 && ['goals', 'wallet', 'bank'].every(x => jars.includes(x));
+  const giftPool = bySource.gift > 0 && !giftRule ? bySource.gift : 0;
+  if (bySource.gift > 0) addLedger(state, 'in', 'gift', bySource.gift);
+  // сверх максимума: в банк; банк не выбран — вместе с остальными деньгами
+  const overToBank = overMoney > 0 && jars.includes('bank');
+  if (overMoney > 0) addLedger(state, 'in', 'chipsOver', overMoney);
+  const split = splitKeys(normal + giftPool + (overToBank ? 0 : overMoney), prop, jars);
   r.split = split;
-  // банк — только запись
-  r.give.bank += creditBank(state, split.bank, k, 'deposit');
+  const give = (key, amount, kind) => { r.give[key] += putIn(state, key, amount, k, single, kind); };
+  give('bank', split.bank, 'deposit');
   r.bank.deposits += split.bank;
-  if (overMoney > 0 && allToWallet) {
-    addLedger(state, 'in', 'chipsOver', overMoney);
-    state.wallet.cash += overMoney; r.give.wallet += overMoney;
-  } else if (overMoney > 0) {
-    addLedger(state, 'in', 'chipsOver', overMoney);
-    r.give.bank += creditBank(state, overMoney, k, 'overChips');
+  if (overToBank) {
+    give('bank', overMoney, 'overChips');
     r.bank.deposits += overMoney;
     r.bank.overChips = overMoney;
   }
-  // цели
-  addBatch(state, split.goals, true, 'regular');
-  r.give.goals += creditJar(state, state.goals, split.goals);
-  // для других
-  r.give.others += creditJar(state, state.others, split.others);
-  // кошелёк с учётом аванса
-  const advance = state.week.advances.reduce((s, a) => s + int(a.amount, 'аванс'), 0);
-  if (allToWallet && split.wallet - advance > 0) {
-    // выдаём ровно, любыми монетами (80 = 50 + 20 + 10)
-    state.wallet.cash += split.wallet - advance; r.give.wallet += split.wallet - advance;
-  } else state.wallet.tail += split.wallet - advance;
-  if (state.wallet.tail >= cfg.coinStep) {
-    const hand = Math.floor(state.wallet.tail / cfg.coinStep) * cfg.coinStep;
-    state.wallet.tail -= hand; state.wallet.cash += hand; r.give.wallet += hand;
-  }
-  r.advance = advance;
-
-  // подарки: 80% в цели, 20% в кошелёк (не больше 500), остальное в банк
-  if (bySource.gift > 0) {
+  give('goals', split.goals);
+  give('others', split.others);
+  give('wallet', split.wallet - advance);   // кошелёк с учётом аванса
+  if (giftRule) {
     const g = bySource.gift;
     const toGoals = Math.floor(g * cfg.gift.goalsPct / 100);
     const toWallet = Math.min(g - toGoals, cfg.gift.walletMax);
     const toBank = g - toGoals - toWallet;
-    addLedger(state, 'in', 'gift', g);
-    addBatch(state, toGoals, false, 'gift');
-    r.give.goals += creditJar(state, state.goals, toGoals);
-    r.give.wallet += creditJar(state, state.wallet, toWallet);
-    r.give.bank += creditBank(state, toBank, k, 'gift');
+    give('goals', toGoals, 'gift');
+    give('wallet', toWallet, 'gift');
+    give('bank', toBank, 'gift');
     r.bank.deposits += toBank;
     r.gift = { total: g, goals: toGoals, wallet: toWallet, bank: toBank };
   }
@@ -238,17 +229,20 @@ export function processSession(state, ev) {
       const step = cfg.coinStep;
       const X = Math.min(Math.floor((total - cfg.walletCap) / step) * step, Math.floor(state.wallet.cash / step) * step);
       if (X > 0) {
-        const p = cfg.proportion;
+        const on = jarsOn(cfg);
+        const p = { bank: on.includes('bank') ? cfg.proportion.bank : 0, goals: on.includes('goals') ? cfg.proportion.goals : 0, others: on.includes('others') ? cfg.proportion.others : 0 };
         const save = p.bank + p.goals + p.others;
-        const toBank = Math.floor(X * p.bank / save / step) * step;
-        const toOthers = Math.floor(X * p.others / save / step) * step;
-        const toGoals = X - toBank - toOthers;
-        state.wallet.cash -= X;
-        if (toBank > 0) state.bank.lots.push({ amount: toBank, session: k, kind: 'overflow' });
-        state.goals.cash += toGoals; addBatch(state, toGoals, true, 'overflow');
-        state.others.cash += toOthers;
-        r.bank.deposits += toBank;
-        r.overflow = { amount: X, bank: toBank, goals: toGoals, others: toOthers };
+        if (save > 0) {
+          const part = { bank: Math.floor(X * p.bank / save / step) * step, goals: Math.floor(X * p.goals / save / step) * step, others: Math.floor(X * p.others / save / step) * step };
+          const restTo = p.goals ? 'goals' : p.bank ? 'bank' : 'others';   // остаток — в цели (или в первую включённую)
+          part[restTo] += X - part.bank - part.goals - part.others;
+          state.wallet.cash -= X;
+          if (part.bank > 0) state.bank.lots.push({ amount: part.bank, session: k, kind: 'overflow' });
+          state.goals.cash += part.goals; addBatch(state, part.goals, true, 'overflow');
+          state.others.cash += part.others;
+          r.bank.deposits += part.bank;
+          r.overflow = { amount: X, ...part };
+        }
       }
     }
   }

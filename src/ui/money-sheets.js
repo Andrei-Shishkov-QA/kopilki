@@ -61,7 +61,7 @@ export function spendSheet() {
     amt.addEventListener('input', update);
     box.append(h('h2', {}, 'Покупка за его деньги'),
       h('p', { class: 'small muted' }, 'Вы заплатили сами. При подведении итогов ' + kid() + ' отдаст вам эти деньги из копилки.'),
-      choice('from', [['goals', 'Цели'], ['others', 'Для других'], ['wallet', 'Кошелёк']], from, v => { from = v; update(); }),
+      choice('from', ['goals', 'others', 'wallet'].filter(k => K.jarOn(state.config, k) || K.jarTotal(state[k])).map(k => [k, K.jarName(state.config, k)]), from, v => { from = v; update(); }),
       kindBox, field('Сумма', amt), field('Что купили', what), info,
       h('div', { class: 'row' }, h('button', { type: 'button', onclick: close }, 'Отмена'),
         h('button', { class: 'primary', type: 'button', onclick: () => {

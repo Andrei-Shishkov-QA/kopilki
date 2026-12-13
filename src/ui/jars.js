@@ -17,8 +17,10 @@ export function jarStyle() { const v = state.config.jarStyle; return JAR_STYLES.
 
 export function jarData() {
   const a = K.snapshot(state);
-  return [['bank', 'Банк', a.bankCoins, a.bankTail], ['goals', 'Цели', a.goalsCash, a.goalsTail], ['others', 'Для других', a.othersCash, a.othersTail], ['wallet', 'Кошелёк', a.walletCash, a.walletTail]]
-    .map(([id, name, cash, tail]) => ({ id, name, cash, tail }));
+  // выключенные в настройках копилки не показываем, если в них пусто; с деньгами — показываем с пометкой «выкл.»
+  return [['bank', a.bankCoins, a.bankTail], ['goals', a.goalsCash, a.goalsTail], ['others', a.othersCash, a.othersTail], ['wallet', a.walletCash, a.walletTail]]
+    .map(([id, cash, tail]) => ({ id, name: K.jarName(state.config, id) + (K.jarOn(state.config, id) ? '' : ' · выкл.'), cash, tail, on: K.jarOn(state.config, id) }))
+    .filter(j => j.on || j.cash + j.tail);
 }
 
 /** Копилки в выбранном виде: карточки, стопки монет, стеклянные банки, кольца. */

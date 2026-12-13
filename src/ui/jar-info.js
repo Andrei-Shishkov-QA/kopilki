@@ -7,7 +7,7 @@ import { JNAME, TYPE } from './labels.js';
 /** Правила копилки: сначала свои, потом общие для всех. */
 export function jarInfo(k) {
   const c = state.config, p = c.proportion, a = K.snapshot(state);
-  const titles = { bank: 'Банк', goals: 'Цели', others: 'Для других', wallet: 'Кошелёк' };
+  const titles = JNAME;
   const own = {
     bank: [
       'Сейчас: ' + fmt(a.bank) + ' ' + cur() + ', снять можно ' + fmt(a.bankAvailable) + ' ' + cur() + ', к итогам недели — ' + fmt(a.bankNextWeek) + ' ' + cur() + '.',
