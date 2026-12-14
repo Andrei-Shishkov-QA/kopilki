@@ -134,13 +134,13 @@ export function settingsView() {
           if (admin && dirty().length) { toast('Сначала сохраните или отмените изменения'); return; }
           setAdmin(!admin); settingsDraft = null; familyReset(); render();
         } }, h('i')))),
+    group('week', 'Неделя', 'week', sd.weekStart === 0 ? 'с воскресенья по субботу' : 'с понедельника по воскресенье',
+      choice('wstart', [[1, 'С понедельника'], [0, 'С воскресенья']], sd.weekStart, v => { if (!admin) { toast('Включите редактирование'); render(); return; } sd.weekStart = v; drawBar(); })),
     fold('holiday', holidayPanel(admin), 'Каникулы: ' + (hol ? 'вкл' : 'выкл') + ((cfg.holidays || []).length ? ' · периодов ' + cfg.holidays.length : '')),
     fold('family', familyPanel(admin, () => drawBar()), kid() + ' · взрослых ' + fam().people.filter(p => !p.hidden).length + ' · ' + cur()),
     group('money', 'Деньги на неделю', 'money', 'На руки ' + dram(sd.onHand) + ' · весь бюджет ' + dram(c0.week), num('onHand', 'На руки в неделю, ' + cur()), calc),
     group('chips', 'Фишки', 'chips', dram(sd.chipPrice) + ', до ' + sd.weeklyChipLimit + ' в неделю · бонусы ' + (sd.weeklyBonusChipLimit == null ? 'без лимита' : 'до ' + sd.weeklyBonusChipLimit),
       h('div', { class: 'grid2' }, num('chipPrice', 'Цена фишки, ' + cur()), num('weeklyChipLimit', 'Лимит в неделю'), num('weeklyBonusChipLimit', 'Бонусных в неделю', 'Пусто — без лимита', true))),
-    group('week', 'Неделя', 'week', sd.weekStart === 0 ? 'с воскресенья' : 'с понедельника',
-      choice('wstart', [[1, 'С понедельника'], [0, 'С воскресенья']], sd.weekStart, v => { if (!admin) { toast('Включите редактирование'); render(); return; } sd.weekStart = v; drawBar(); })),
     group('jars', 'Копилки', 'jars', JK.filter(k => sd['jOn_' + k]).map(k => sd['jName_' + k] || K.JAR_NAMES[k]).join(' · '), jarsRows(sd, admin, () => drawBar())),
     group('shares', 'Доли копилок, %', 'shares', 'Банк ' + sd.pBank + ' · Цели ' + sd.pGoals + ' · Для других ' + sd.pOthers + ' · Кошелёк ' + sd.pWallet,
       h('div', { class: 'grid2' }, num('pBank', 'Банк'), num('pGoals', 'Цели'), num('pOthers', 'Для других'), walletIn.field, num('holiday', 'Кошелёк на каникулах'))),

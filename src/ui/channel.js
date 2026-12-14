@@ -3,6 +3,7 @@
 import { VERSION } from '../version.js';
 import { state } from './core.js';
 import { h } from './dom.js';
+import { forceReload } from './pwa.js';
 
 const KEY = 'kidbank.channel';
 const pinGet = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
@@ -53,7 +54,9 @@ export function versionPanel() {
   if (installed()) return h('section', { class: 'panel' },
     h('h2', {}, 'Версия'),
     h('p', { class: 'small' }, 'Сейчас: ' + VERSION + ' (' + channelName(w.channel) + '). Это приложение с иконки — оно всегда открывает эту версию.'),
-    h('p', { class: 'small muted' }, w.channel ? 'Основная версия — обычный адрес сайта в браузере (или своя иконка, если её добавить оттуда).' : 'Бета и прошлые версии открываются в браузере: там «Ещё → Версия».'));
+    h('p', { class: 'small muted' }, w.channel ? 'Основная версия — обычный адрес сайта в браузере (или своя иконка, если её добавить оттуда).' : 'Бета и прошлые версии открываются в браузере: там «Ещё → Версия».'),
+    h('button', { type: 'button', class: 'ghost', onclick: e => forceReload(e.currentTarget) }, 'Обновить приложение'),
+    h('p', { class: 'small muted' }, 'Если не появилось новое, что уже выложено: загрузит все файлы заново. Данные не пострадают.'));
   const list = h('div', { class: 'stack' }, h('p', { class: 'small muted' }, 'Загружаю список версий…'));
   const btn = (target, title, sub) => h('button', { type: 'button', class: 'verbtn', 'aria-pressed': String(w.channel === target), onclick: () => { if (w.channel !== target) choose(target); } },
     h('b', {}, title), sub ? h('span', { class: 'small muted' }, sub) : null);
@@ -67,5 +70,7 @@ export function versionPanel() {
   return h('section', { class: 'panel' },
     h('h2', {}, 'Версия'),
     h('p', { class: 'small' }, 'Сейчас: ' + VERSION + ' (' + channelName(w.channel) + '). Если в новой версии что-то не так — выберите прошлую. Данные общие для всех версий, ничего не потеряется.'),
-    list);
+    list,
+    h('button', { type: 'button', class: 'ghost', onclick: e => forceReload(e.currentTarget) }, 'Обновить приложение'),
+    h('p', { class: 'small muted' }, 'Если не появилось новое, что уже выложено: загрузит все файлы заново. Данные не пострадают.'));
 }

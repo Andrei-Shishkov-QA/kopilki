@@ -72,3 +72,18 @@ export function startPwa() {
     .catch(() => { /* без service worker приложение работает как раньше — через интернет */ });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
 }
+
+/**
+ * «Обновить приложение» вручную: стереть копию файлов этой версии на телефоне и загрузить заново из интернета.
+ * Данные не трогаются — они в базе и в её копии на телефоне (IndexedDB), а не в кэше файлов.
+ */
+export async function forceReload(btn) {
+  if (navigator.onLine === false) { toast('Нет интернета — обновить сейчас не получится.'); return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Обновляю…'; }
+  try {
+    const scope = reg ? reg.scope : new URL('.', location.href).href;
+    if (window.caches) for (const k of await caches.keys()) if (k.endsWith(' ' + scope)) await caches.delete(k);
+    if (reg) await reg.unregister();
+  } catch (e) { /* всё равно перезагрузим */ }
+  location.reload();
+}
